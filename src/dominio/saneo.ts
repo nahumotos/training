@@ -165,6 +165,18 @@ function sanearObjetivos(v: unknown): Objetivos {
   return validarObjetivos(o).length ? base : o;
 }
 
+/** Orden propio de los ejercicios: solo ids válidos, sin repetir, y una cantidad razonable. */
+function sanearOrden(v: unknown): Record<string, string[]> | null {
+  if (!esObjeto(v)) return null;
+  const r: Record<string, string[]> = {};
+  for (const [dia, ids] of Object.entries(v).slice(0, 40)) {
+    if (!/^[a-z0-9-]{1,20}$/.test(dia) || !Array.isArray(ids)) continue;
+    const limpios = [...new Set(ids.filter((x): x is string => typeof x === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(x)))].slice(0, 30);
+    if (limpios.length) r[dia] = limpios;
+  }
+  return Object.keys(r).length ? r : null;
+}
+
 export function sanearPerfil(v: unknown): Perfil {
   const p = perfilInicial();
   if (!esObjeto(v)) return p;
@@ -174,6 +186,8 @@ export function sanearPerfil(v: unknown): Perfil {
   // Sin el campo, queda sin definir: perfiles anteriores a las rutinas para elegir.
   if ('rutina' in v) p.rutina = typeof v.rutina === 'string' && /^[a-z0-9-]{1,30}$/.test(v.rutina) ? v.rutina : null;
   if (typeof v.objetivosPropios === 'boolean') p.objetivosPropios = v.objetivosPropios;
+  const orden = sanearOrden(v.orden);
+  if (orden) p.orden = orden;
   return p;
 }
 
@@ -187,7 +201,7 @@ export class ErrorImportacion extends Error {}
 /** Lee un archivo de exportación. Lanza ErrorImportacion con un mensaje para mostrar si no es válido. */
 export function sanearExportacion(v: unknown): Exportacion {
   if (!esObjeto(v) || v.formato !== 'libreta') {
-    throw new ErrorImportacion('El archivo no es una exportación de Libreta.');
+    throw new ErrorImportacion('El archivo no es una copia de Forja (ni de Libreta, su nombre anterior).');
   }
   if (v.version !== 1) {
     throw new ErrorImportacion('El archivo es de una versión que esta app no conoce.');

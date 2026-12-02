@@ -1,6 +1,77 @@
 import { diaSemana, diferenciaDias, lunesDe, sumarDias } from './fechas';
 import type { DiaRutina, Ejercicio, NivelRutina, NotaEjercicio, ObjetivoRutina, Rutina, SerieHecha, Sesion, UnidadPeso } from './tipos';
 
+/** Un bloque del día: un ejercicio suelto o una superserie (mismo `g`, consecutivos). */
+export interface Bloque {
+  /** Id del primer ejercicio: identifica al bloque al guardar el orden. */
+  id: string;
+  /** Número a la vista: «3», o «6a» y «6b» en una superserie. */
+  etiquetas: string[];
+  ejercicios: Ejercicio[];
+}
+
+/**
+ * Los bloques del día, en el orden propio de la cuenta si lo tiene. Los bloques que no están en
+ * ese orden (por ejemplo, si cambió la rutina) van al final, en su orden original. Los números se
+ * ponen según la posición a la vista.
+ */
+export function bloquesDelDia(dia: DiaRutina, orden?: readonly string[]): Bloque[] {
+  const base: Ejercicio[][] = [];
+  for (let i = 0; i < dia.ex.length; i++) {
+    const ex = dia.ex[i]!;
+    const sig = dia.ex[i + 1];
+    if (ex.g && sig?.g === ex.g) {
+      base.push([ex, sig]);
+      i++;
+    } else base.push([ex]);
+  }
+  const posicion = new Map((orden ?? []).map((id, k) => [id, k]));
+  const ordenados = orden?.length
+    ? base
+        .map((ejercicios, k) => ({ ejercicios, k, p: posicion.get(ejercicios[0]!.id) ?? Number.POSITIVE_INFINITY }))
+        .sort((a, b) => a.p - b.p || a.k - b.k)
+        .map((x) => x.ejercicios)
+    : base;
+  return ordenados.map((ejercicios, k) => ({
+    id: ejercicios[0]!.id,
+    etiquetas: ejercicios.length > 1 ? [`${k + 1}a`, `${k + 1}b`] : [String(k + 1)],
+    ejercicios,
+  }));
+}
+
+/** Mueve un elemento de una lista a otra posición (sin modificar la original). */
+export function mover<T>(lista: readonly T[], desde: number, hasta: number): T[] {
+  const r = [...lista];
+  const [x] = r.splice(desde, 1);
+  if (x !== undefined) r.splice(Math.max(0, Math.min(hasta, r.length)), 0, x);
+  return r;
+}
+
+/** Un bloque en pantalla al arrastrar: posición en el documento y alto, en px. */
+export interface FilaOrden {
+  id: string;
+  top: number;
+  alto: number;
+}
+
+/** Lugar al que iría el bloque arrastrado y cuánto se corre cada uno de los demás para dejarle lugar. */
+export function lugarAlArrastrar(filas: FilaOrden[], desde: number, separacion: number, centro: number): { hasta: number; correr: Record<string, number> } {
+  const otros = filas.filter((_, j) => j !== desde);
+  const hasta = otros.filter((f) => f.top + f.alto / 2 < centro).length;
+  const paso = filas[desde]!.alto + separacion;
+  const correr: Record<string, number> = {};
+  otros.forEach((f, jo) => {
+    if (desde < hasta && jo >= desde && jo < hasta) correr[f.id] = -paso;
+    else if (hasta < desde && jo >= hasta && jo < desde) correr[f.id] = paso;
+  });
+  return { hasta, correr };
+}
+
+/** ¿El orden es el de la rutina? (entonces no hace falta guardarlo) */
+export function esOrdenOriginal(dia: DiaRutina, ids: readonly string[]): boolean {
+  return bloquesDelDia(dia).every((b, k) => b.id === ids[k]);
+}
+
 export function diaPorId(rutina: Rutina, id: string): DiaRutina | undefined {
   return rutina.dias.find((d) => d.id === id);
 }

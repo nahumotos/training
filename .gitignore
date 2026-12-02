@@ -15,3 +15,4 @@ ia-worker/.wrangler/
 ia-worker/.dev.vars
 # Datos personales exportados: no se suben al repositorio
 *.libreta.json
+forja-*.json

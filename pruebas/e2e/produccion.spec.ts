@@ -133,7 +133,8 @@ test('versión con Firebase: ingreso, errores de Auth, datos locales y cálculo 
   expect(ingreso?.cuerpo).toMatchObject({ email: EMAIL, returnSecureToken: true });
 
   // Primera vez en este dispositivo y sin poder leer los permisos: abre solo con la rutina.
-  await expect(page.getByRole('region', { name: 'Comidas' })).toContainText('No habilitado');
+  // (espera al acceso provisional, que llega a los 2,5 s sin señal)
+  await expect(page.getByRole('region', { name: 'Comidas' })).toContainText('No habilitado', { timeout: 10_000 });
   await expect(page.getByRole('link', { name: 'Elegir mi rutina' })).toBeVisible();
   await page.goto('/comidas');
   await expect(page.getByRole('region', { name: 'Comidas no habilitado' })).toBeVisible();

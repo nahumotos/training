@@ -1,5 +1,5 @@
 /**
- * Punto de entrada del Worker de IA de Libreta.
+ * Punto de entrada del Worker de IA de Forja (antes Libreta).
  * Solo exporta el manejador: el runtime de Workers trata cada export del módulo
  * principal como un punto de entrada, así que la lógica vive en logica.ts.
  */

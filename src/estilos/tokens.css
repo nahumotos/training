@@ -113,6 +113,10 @@
   --rapido: 120ms;
   --normal: 200ms;
   --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Resorte suave (como los de iOS): llega rápido y se asienta con un rebote mínimo (1 %).
+     Calculado como un resorte de 0,42 s con rebote 0,18; dura 0,56 s en total. */
+  --resorte: linear(0, 0.039, 0.131, 0.248, 0.373, 0.493, 0.602, 0.697, 0.776, 0.84, 0.891, 0.929, 0.958, 0.978, 0.992, 1.001, 1.007, 1.009, 1.011, 1.01, 1.01, 1.009, 1.007, 1.006, 1.005, 1.004, 1.003, 1.002, 1);
+  --resorte-duracion: 560ms;
 
   /* Medidas de la estructura */
   --alto-nav: 64px;

@@ -81,8 +81,8 @@ test('exportar e importar una copia de los datos', async ({ page, browser }, inf
   const descarga = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar copia' }).click();
   const archivo = await descarga;
-  expect(archivo.suggestedFilename()).toBe('libreta-2026-11-16.libreta.json');
-  const ruta = info.outputPath('copia.libreta.json');
+  expect(archivo.suggestedFilename()).toBe('forja-2026-11-16.json');
+  const ruta = info.outputPath('copia.json');
   await archivo.saveAs(ruta);
   const copia = JSON.parse(await readFile(ruta, 'utf8'));
   expect(copia).toMatchObject({ formato: 'libreta', version: 1 });

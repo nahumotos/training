@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { EnlaceDeslizante } from '../../app/EnlaceDeslizante';
 import { MiniaturaAnimacion, PanelAnimacion, SinAnimacion } from '../../componentes/Animacion';
 import { Icono } from '../../componentes/Icono';
 import { DIAS_HISTORIAL } from '../../config';
 import { sumarDias } from '../../dominio/fechas';
-import { diaPorId, idSesion, seriesHechas, totalSeries } from '../../dominio/rutina';
+import { bloquesDelDia, diaPorId, esOrdenOriginal, idSesion, mover, seriesHechas, totalSeries } from '../../dominio/rutina';
 import type { Calentamiento, DiaRutina, Ejercicio, NotaEjercicio, SerieHecha, Sesion } from '../../dominio/tipos';
 import { useAvisos } from '../../estado/Avisos';
 import { useDatos } from '../../estado/Proveedor';
@@ -13,6 +14,7 @@ import { usePantallaEncendida, useTemporizador } from '../../estado/Temporizador
 import { Cargando } from '../../app/Estados';
 import { useHoy, useNotas, useSesiones, useTitulo } from '../../estado/hooks';
 import { NoEncontrada } from '../NoEncontrada';
+import { ControlesOrden, useArrastreOrden } from './Ordenar';
 import { TarjetaEjercicio } from './TarjetaEjercicio';
 import estilos from './Rutina.module.css';
 
@@ -24,22 +26,6 @@ function leerCalorAbierto(): boolean {
   } catch {
     return false;
   }
-}
-
-/** Agrupa los ejercicios en bloques: sueltos o superseries (mismo `g` consecutivo). */
-function bloques(dia: DiaRutina): { etiquetas: string[]; ejercicios: Ejercicio[] }[] {
-  const r: { etiquetas: string[]; ejercicios: Ejercicio[] }[] = [];
-  let n = 0;
-  for (let i = 0; i < dia.ex.length; i++) {
-    const ex = dia.ex[i]!;
-    const sig = dia.ex[i + 1];
-    n++;
-    if (ex.g && sig?.g === ex.g) {
-      r.push({ etiquetas: [`${n}a`, `${n}b`], ejercicios: [ex, sig] });
-      i++;
-    } else r.push({ etiquetas: [String(n)], ejercicios: [ex] });
-  }
-  return r;
 }
 
 export function DiaRutinaPantalla() {
@@ -95,7 +81,7 @@ function ListaMovimientos({
 function DiaRutinaContenido({ dia }: { dia: DiaRutina }) {
   const hoy = useHoy();
   const navegar = useNavigate();
-  const { almacen } = useDatos();
+  const { almacen, perfil, perfilCargado } = useDatos();
   const { avisar } = useAvisos();
   const temporizador = useTemporizador();
   const [notas, notasCargadas] = useNotas();
@@ -107,6 +93,79 @@ function DiaRutinaContenido({ dia }: { dia: DiaRutina }) {
   const [confirmarReinicio, setConfirmarReinicio] = useState(false);
   // Cambia al reiniciar el día: las tarjetas de ejercicio arrancan de cero.
   const [ronda, setRonda] = useState(0);
+
+  // Orden de los ejercicios: el propio de la cuenta (o el de la rutina). Lo que se mueve acá se ve
+  // al instante y se guarda en el perfil.
+  const [ordenando, setOrdenando] = useState(false);
+  const [ordenLocal, setOrdenLocal] = useState<string[] | null>(null);
+  const [anuncio, setAnuncio] = useState('');
+  const idAyudaOrden = useId();
+  const listaRef = useRef<HTMLDivElement>(null);
+  const ordenGuardado = perfil.orden?.[dia.id];
+  const lista = useMemo(() => bloquesDelDia(dia, ordenLocal ?? ordenGuardado), [dia, ordenLocal, ordenGuardado]);
+  const nombreBloque = (k: number) =>
+    lista[k]!.ejercicios.length > 1 ? `la superserie ${lista[k]!.ejercicios.map((e) => e.n).join(' y ')}` : lista[k]!.ejercicios[0]!.n;
+
+  const moverBloque = (desde: number, hasta: number, enfocar = false) => {
+    if (desde === hasta || hasta < 0 || hasta >= lista.length) return;
+    const nuevos = mover(
+      lista.map((b) => b.id),
+      desde,
+      hasta,
+    );
+    const nombre = nombreBloque(desde);
+    setOrdenLocal(nuevos);
+    setAnuncio(`${nombre.charAt(0).toUpperCase()}${nombre.slice(1)}: posición ${hasta + 1} de ${lista.length}.`);
+    const orden = { ...perfil.orden };
+    if (esOrdenOriginal(dia, nuevos)) delete orden[dia.id];
+    else orden[dia.id] = nuevos;
+    void almacen.guardarPerfil({ ...perfil, orden: Object.keys(orden).length ? orden : undefined }).catch(() => undefined);
+    // Con el teclado, el foco sigue en las rayitas del bloque movido.
+    if (enfocar) requestAnimationFrame(() => listaRef.current?.querySelector<HTMLElement>(`[data-asa="${nuevos[hasta]}"]`)?.focus());
+  };
+
+  const ordenOriginal = () => {
+    setOrdenLocal(bloquesDelDia(dia).map((b) => b.id));
+    const orden = { ...perfil.orden };
+    delete orden[dia.id];
+    void almacen.guardarPerfil({ ...perfil, orden: Object.keys(orden).length ? orden : undefined }).catch(() => undefined);
+    setAnuncio('Volvió el orden de la rutina.');
+  };
+
+  // Al entrar a ordenar con un toque, la lista se achica: el bloque tocado queda donde estaba el dedo.
+  const anclaToque = useRef<{ id: string; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const ancla = anclaToque.current;
+    if (!ordenando || !ancla) return;
+    anclaToque.current = null;
+    const asa = listaRef.current?.querySelector<HTMLElement>(`[data-asa="${ancla.id}"]`);
+    if (asa) window.scrollBy(0, asa.getBoundingClientRect().top - ancla.top);
+  }, [ordenando]);
+
+  const { empezar, consumirClic } = useArrastreOrden({
+    listaRef,
+    alEmpezar: () => setOrdenando(true),
+    alSoltar: (desde, hasta) => moverBloque(desde, hasta),
+  });
+
+  const controles = (k: number) => (
+    <ControlesOrden
+      idBloque={lista[k]!.id}
+      nombre={nombreBloque(k)}
+      posicion={k + 1}
+      total={lista.length}
+      ordenando={ordenando}
+      idAyuda={idAyudaOrden}
+      alPresionar={(e) => empezar(e, lista[k]!.id)}
+      alTocar={() => {
+        if (consumirClic() || ordenando) return;
+        const asa = listaRef.current?.querySelector<HTMLElement>(`[data-asa="${lista[k]!.id}"]`);
+        anclaToque.current = asa ? { id: lista[k]!.id, top: asa.getBoundingClientRect().top } : null;
+        setOrdenando(true);
+      }}
+      alMover={(delta) => moverBloque(k, k + delta, true)}
+    />
+  );
 
   const id = idSesion(hoy, dia.id);
   const sesion = useMemo(() => sesiones.find((s) => s.id === id) ?? null, [sesiones, id]);
@@ -202,7 +261,7 @@ function DiaRutinaContenido({ dia }: { dia: DiaRutina }) {
           </li>
         </ul>
       </header>
-      <div className={estilos.progresoFijo} data-tipo={dia.tipo}>
+      <div className={estilos.progresoFijo} data-tipo={dia.tipo} data-fijo-arriba>
         <div
           className={estilos.avance}
           role="progressbar"
@@ -227,20 +286,42 @@ function DiaRutinaContenido({ dia }: { dia: DiaRutina }) {
         <ListaMovimientos items={dia.calor} idBase={`calor-${dia.id}`} abierta={animacionAbierta} alTocar={setAnimacionAbierta} />
       </details>
 
-      <div className="fila-titulo">
-        <h2>Principal</h2>
-        <span className="tenue num">{total} series efectivas</span>
+      <div className={`fila-titulo ${estilos.cabLista}`}>
+        <h2>{ordenando ? 'Ordenar' : 'Principal'}</h2>
+        {ordenando ? (
+          <div className={estilos.botonesOrden}>
+            {!esOrdenOriginal(
+              dia,
+              lista.map((b) => b.id),
+            ) && (
+              <button type="button" className="boton chico" onClick={ordenOriginal}>
+                Orden original
+              </button>
+            )}
+          </div>
+        ) : (
+          <span className="tenue num">{total} series efectivas</span>
+        )}
       </div>
+      <p id={idAyudaOrden} className="solo-lector">
+        Arrastrá las rayitas para cambiar el orden, o usá las flechas arriba y abajo del teclado.
+      </p>
+      <p className="solo-lector" role="status">
+        {anuncio}
+      </p>
 
       {listo ? (
         <>
-          <div className={estilos.lista} key={ronda}>
-            {bloques(dia).map((b) =>
+          <div className={estilos.lista} key={ronda} ref={listaRef} data-ordenando={ordenando || undefined}>
+            {lista.map((b, k) =>
               b.ejercicios.length > 1 ? (
-                <section key={b.etiquetas.join('')} className={estilos.superserie} aria-label={`Superserie ${b.etiquetas.join(' y ')}`}>
-                  <p className={estilos.leyendaSuperserie}>
-                    <b>Superserie</b> Alterná una serie de cada uno; el descanso va después del par.
-                  </p>
+                <section key={b.id} data-bloque={b.id} className={estilos.superserie} aria-label={`Superserie ${b.etiquetas.join(' y ')}`}>
+                  <div className={estilos.cabSuperserie}>
+                    <p className={estilos.leyendaSuperserie}>
+                      <b>Superserie</b> {ordenando ? '' : 'Alterná una serie de cada uno; el descanso va después del par.'}
+                    </p>
+                    {perfilCargado && controles(k)}
+                  </div>
                   {b.ejercicios.map((ex, i) => (
                     <TarjetaEjercicio
                       key={ex.id}
@@ -251,23 +332,38 @@ function DiaRutinaContenido({ dia }: { dia: DiaRutina }) {
                       nota={notas[ex.id]}
                       alMarcar={(indice, serie) => guardarSerie(ex, indice, serie)}
                       alGuardarNota={(n) => guardarNota(ex, n)}
+                      compacta={ordenando}
                     />
                   ))}
                 </section>
               ) : (
-                <TarjetaEjercicio
-                  key={b.ejercicios[0]!.id}
-                  ex={b.ejercicios[0]!}
-                  etiqueta={b.etiquetas[0]!}
-                  sesion={sesion}
-                  sesiones={sesiones}
-                  nota={notas[b.ejercicios[0]!.id]}
-                  alMarcar={(indice, serie) => guardarSerie(b.ejercicios[0]!, indice, serie)}
-                  alGuardarNota={(n) => guardarNota(b.ejercicios[0]!, n)}
-                />
+                <div key={b.id} data-bloque={b.id} className={estilos.bloque}>
+                  <TarjetaEjercicio
+                    ex={b.ejercicios[0]!}
+                    etiqueta={b.etiquetas[0]!}
+                    sesion={sesion}
+                    sesiones={sesiones}
+                    nota={notas[b.ejercicios[0]!.id]}
+                    alMarcar={(indice, serie) => guardarSerie(b.ejercicios[0]!, indice, serie)}
+                    alGuardarNota={(n) => guardarNota(b.ejercicios[0]!, n)}
+                    compacta={ordenando}
+                    controles={perfilCargado ? controles(k) : undefined}
+                  />
+                </div>
               ),
             )}
           </div>
+
+          {ordenando &&
+            // Flota sobre la barra de abajo: siempre a mano, aunque la lista quede más arriba. Va en el
+            // body porque la pantalla tiene una animación con transform (que cambia lo que es «fijo»).
+            createPortal(
+              <button type="button" className={`boton primario ${estilos.listoOrden}`} onClick={() => setOrdenando(false)}>
+                <Icono nombre="check" tam={20} />
+                Listo
+              </button>,
+              document.body,
+            )}
 
           {dia.final?.length ? (
             <section className="tarjeta" aria-labelledby={`final-${dia.id}`}>

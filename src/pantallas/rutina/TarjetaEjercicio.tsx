@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { MiniaturaAnimacion, PanelAnimacion } from '../../componentes/Animacion';
 import { Icono } from '../../componentes/Icono';
 import { fechaCorta } from '../../dominio/fechas';
@@ -28,9 +28,15 @@ export function TarjetaEjercicio({
   nota,
   alMarcar,
   alGuardarNota,
+  compacta = false,
+  controles,
 }: {
   ex: Ejercicio;
   etiqueta: string;
+  /** Mientras se ordenan los ejercicios: solo la cabecera (lo demás queda oculto, sin perder lo escrito). */
+  compacta?: boolean;
+  /** Las tres rayitas para ordenar, arriba a la derecha. */
+  controles?: ReactNode;
   sesion: Sesion | null;
   sesiones: Sesion[];
   nota: NotaEjercicio | undefined;
@@ -126,13 +132,18 @@ export function TarjetaEjercicio({
   /** Sin peso de trabajo (o sin peso, en peso corporal) y sin nota. */
   const vacia = (pesoNota === null || ex.unidad === 'corporal') && !nota?.nota;
   const total = totalConBarra(pesoNota, ex.unidad);
-  const hist = verTecnica ? historial(ex.id, sesiones.filter((s) => s.id !== sesion?.id)) : [];
+  const hist = verTecnica
+    ? historial(
+        ex.id,
+        sesiones.filter((s) => s.id !== sesion?.id),
+      )
+    : [];
   const idPanel = `${idBase}-anim`;
   const unidad = etiquetaUnidad(ex.unidad);
 
   return (
-    <article className={`tarjeta ${estilos.ejercicio}`} aria-labelledby={`${idBase}-titulo`}>
-      <div className={estilos.cabEjercicio}>
+    <article className={`tarjeta ${estilos.ejercicio}`} aria-labelledby={`${idBase}-titulo`} data-compacta={compacta || undefined}>
+      <div className={estilos.cabEjercicio} data-con-controles={controles ? true : undefined}>
         <MiniaturaAnimacion img={ex.img} nombre={ex.n} abierta={verAnimacion} idPanel={idPanel} alTocar={() => setVerAnimacion((v) => !v)} />
         <div>
           <h3 id={`${idBase}-titulo`} className={estilos.nombreEjercicio}>
@@ -143,182 +154,188 @@ export function TarjetaEjercicio({
           </h3>
           <p className="tenue">{ex.m}</p>
         </div>
+        {controles}
       </div>
-      {verAnimacion && <PanelAnimacion img={ex.img} nombre={ex.n} id={idPanel} leyenda="Posición inicial y final. La máquina de tu gimnasio puede ser distinta: fijate en el movimiento." />}
+      <div className={estilos.cuerpoEjercicio} hidden={compacta}>
+        {verAnimacion && (
+          <PanelAnimacion
+            img={ex.img}
+            nombre={ex.n}
+            id={idPanel}
+            leyenda="Posición inicial y final. La máquina de tu gimnasio puede ser distinta: fijate en el movimiento."
+          />
+        )}
 
-      <dl className={estilos.datos}>
-        <div>
-          <dt>Series</dt>
-          <dd>{ex.s}</dd>
-        </div>
-        <div>
-          <dt>Reps{ex.porBrazo ? ' x brazo' : ''}</dt>
-          <dd>
-            {ex.r[0]}–{ex.r[1]}
-          </dd>
-        </div>
-        <div>
-          <dt>Descanso</dt>
-          <dd>{ex.descTxt}</dd>
-        </div>
-        <div>
-          <dt>RIR</dt>
-          <dd>{ex.rir}</dd>
-        </div>
-      </dl>
-
-      {editandoNota ? (
-        <FormNota
-          ex={ex}
-          nota={nota}
-          alCancelar={() => setEditandoNota(false)}
-          alGuardar={(n) => {
-            alGuardarNota(n);
-            setEditandoNota(false);
-          }}
-        />
-      ) : (
-        <div className={estilos.nota} data-vacia={vacia || undefined}>
-          <Icono nombre="lapiz" tam={18} />
-          <div className={estilos.textoNota}>
-            {pesoNota !== null && conPeso ? (
-              <span className={estilos.peso}>
-                {num(pesoNota, 2)} {unidad}
-                {total !== null && <span className={estilos.total}> · total {num(total, 2)} kg</span>}
-              </span>
-            ) : (
-              (conPeso || !nota?.nota) && <span className={estilos.sinPeso}>{conPeso ? 'Sin peso de trabajo anotado' : 'Sin nota'}</span>
-            )}
-            {nota?.nota && <span className={estilos.notaLibre}>{nota.nota}</span>}
+        <dl className={estilos.datos}>
+          <div>
+            <dt>Series</dt>
+            <dd>{ex.s}</dd>
           </div>
-          <button type="button" className={estilos.botonNota} onClick={() => setEditandoNota(true)}>
-            {vacia ? 'Anotar' : 'Editar'}
-          </button>
-        </div>
-      )}
+          <div>
+            <dt>Reps{ex.porBrazo ? ' x brazo' : ''}</dt>
+            <dd>
+              {ex.r[0]}–{ex.r[1]}
+            </dd>
+          </div>
+          <div>
+            <dt>Descanso</dt>
+            <dd>{ex.descTxt}</dd>
+          </div>
+          <div>
+            <dt>RIR</dt>
+            <dd>{ex.rir}</dd>
+          </div>
+        </dl>
 
-      {ultima && (
-        <p className={estilos.ultima}>
-          <span>Última vez · {fechaCorta(ultima.fecha)}</span>
-          <span className={`${estilos.valorUltima} num`}>
-            {conPeso && ultima.series[0]?.peso !== null && ultima.series[0] ? `${num(ultima.series[0].peso ?? 0, 2)} · ` : ''}
-            {ultima.series.map((s) => s.reps).join(' · ')}
-          </span>
-          {sug === 'subir' ? (
-            <span className="chip bien">Subí {incrementoSugerido(ex.unidad)}</span>
-          ) : (
-            <span className="chip">Buscá +1 rep</span>
-          )}
-        </p>
-      )}
+        {editandoNota ? (
+          <FormNota
+            ex={ex}
+            nota={nota}
+            alCancelar={() => setEditandoNota(false)}
+            alGuardar={(n) => {
+              alGuardarNota(n);
+              setEditandoNota(false);
+            }}
+          />
+        ) : (
+          <div className={estilos.nota} data-vacia={vacia || undefined}>
+            <Icono nombre="lapiz" tam={18} />
+            <div className={estilos.textoNota}>
+              {pesoNota !== null && conPeso ? (
+                <span className={estilos.peso}>
+                  {num(pesoNota, 2)} {unidad}
+                  {total !== null && <span className={estilos.total}> · total {num(total, 2)} kg</span>}
+                </span>
+              ) : (
+                (conPeso || !nota?.nota) && <span className={estilos.sinPeso}>{conPeso ? 'Sin peso de trabajo anotado' : 'Sin nota'}</span>
+              )}
+              {nota?.nota && <span className={estilos.notaLibre}>{nota.nota}</span>}
+            </div>
+            <button type="button" className={estilos.botonNota} onClick={() => setEditandoNota(true)}>
+              {vacia ? 'Anotar' : 'Editar'}
+            </button>
+          </div>
+        )}
 
-      <table className={estilos.series}>
-        <caption className="solo-lector">Series de {ex.n}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Serie</th>
-            {conPeso && <th scope="col">{unidad}</th>}
-            <th scope="col">Reps</th>
-            <th scope="col">
-              <span className="solo-lector">Hecha</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {borradores.map((b, i) => {
-            const hecha = Boolean(guardadas[i]);
-            const previas = iniciales[i]?.repsPrevias;
-            return (
-              <tr key={i} data-hecha={hecha || undefined}>
-                <th scope="row" className="num">
-                  {i + 1}
-                </th>
-                {conPeso && (
+        {ultima && (
+          <p className={estilos.ultima}>
+            <span>Última vez · {fechaCorta(ultima.fecha)}</span>
+            <span className={`${estilos.valorUltima} num`}>
+              {conPeso && ultima.series[0]?.peso !== null && ultima.series[0] ? `${num(ultima.series[0].peso ?? 0, 2)} · ` : ''}
+              {ultima.series.map((s) => s.reps).join(' · ')}
+            </span>
+            {sug === 'subir' ? <span className="chip bien">Subí {incrementoSugerido(ex.unidad)}</span> : <span className="chip">Buscá +1 rep</span>}
+          </p>
+        )}
+
+        <table className={estilos.series}>
+          <caption className="solo-lector">Series de {ex.n}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Serie</th>
+              {conPeso && <th scope="col">{unidad}</th>}
+              <th scope="col">Reps</th>
+              <th scope="col">
+                <span className="solo-lector">Hecha</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {borradores.map((b, i) => {
+              const hecha = Boolean(guardadas[i]);
+              const previas = iniciales[i]?.repsPrevias;
+              return (
+                <tr key={i} data-hecha={hecha || undefined}>
+                  <th scope="row" className="num">
+                    {i + 1}
+                  </th>
+                  {conPeso && (
+                    <td>
+                      <input
+                        ref={(el) => {
+                          pesoRefs.current[i] = el;
+                        }}
+                        className={`entrada ${estilos.celda}`}
+                        inputMode="decimal"
+                        autoComplete="off"
+                        aria-label={`Peso de la serie ${i + 1}, en ${unidad}`}
+                        value={b.peso}
+                        onChange={(e) => cambiar(i, 'peso', e.target.value)}
+                        onBlur={() => corregir(i)}
+                        aria-invalid={error?.fila === i && error.texto.includes('peso')}
+                      />
+                    </td>
+                  )}
                   <td>
                     <input
                       ref={(el) => {
-                        pesoRefs.current[i] = el;
+                        repsRefs.current[i] = el;
                       }}
                       className={`entrada ${estilos.celda}`}
-                      inputMode="decimal"
+                      inputMode="numeric"
                       autoComplete="off"
-                      aria-label={`Peso de la serie ${i + 1}, en ${unidad}`}
-                      value={b.peso}
-                      onChange={(e) => cambiar(i, 'peso', e.target.value)}
+                      aria-label={`Repeticiones de la serie ${i + 1}${previas ? `; la vez anterior hiciste ${previas}` : ''}`}
+                      placeholder={previas ? String(previas) : `${ex.r[0]}–${ex.r[1]}`}
+                      value={b.reps}
+                      onChange={(e) => cambiar(i, 'reps', e.target.value)}
                       onBlur={() => corregir(i)}
-                      aria-invalid={error?.fila === i && error.texto.includes('peso')}
+                      aria-invalid={error?.fila === i && error.texto.includes('repeticiones')}
                     />
                   </td>
-                )}
-                <td>
-                  <input
-                    ref={(el) => {
-                      repsRefs.current[i] = el;
-                    }}
-                    className={`entrada ${estilos.celda}`}
-                    inputMode="numeric"
-                    autoComplete="off"
-                    aria-label={`Repeticiones de la serie ${i + 1}${previas ? `; la vez anterior hiciste ${previas}` : ''}`}
-                    placeholder={previas ? String(previas) : `${ex.r[0]}–${ex.r[1]}`}
-                    value={b.reps}
-                    onChange={(e) => cambiar(i, 'reps', e.target.value)}
-                    onBlur={() => corregir(i)}
-                    aria-invalid={error?.fila === i && error.texto.includes('repeticiones')}
-                  />
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className={estilos.marcar}
-                    aria-pressed={hecha}
-                    aria-label={hecha ? `Serie ${i + 1} hecha. Tocá para desmarcarla` : `Marcar la serie ${i + 1} como hecha`}
-                    data-recien={recien === i || undefined}
-                    onClick={() => {
-                      if (!hecha) setRecien(i);
-                      marcar(i);
-                    }}
-                  >
-                    <Icono nombre="check" tam={22} />
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {error && (
-        <p className="error" role="alert">
-          Serie {error.fila + 1}: {error.texto}
-        </p>
-      )}
-      {iniciales.some((v) => v.repsPrevias !== null) && <p className={estilos.pista}>Si dejás las reps vacías, se usan las de la vez anterior.</p>}
-
-      <button type="button" className="boton chico" aria-expanded={verTecnica} onClick={() => setVerTecnica((v) => !v)}>
-        {verTecnica ? 'Ocultar técnica' : 'Técnica e historial'}
-      </button>
-      {verTecnica && (
-        <div className={estilos.tecnica}>
-          <p>{ex.t}</p>
-          <p>
-            <span className="rotulo">Alternativa </span>
-            {ex.alt}
+                  <td>
+                    <button
+                      type="button"
+                      className={estilos.marcar}
+                      aria-pressed={hecha}
+                      aria-label={hecha ? `Serie ${i + 1} hecha. Tocá para desmarcarla` : `Marcar la serie ${i + 1} como hecha`}
+                      data-recien={recien === i || undefined}
+                      onClick={() => {
+                        if (!hecha) setRecien(i);
+                        marcar(i);
+                      }}
+                    >
+                      <Icono nombre="check" tam={22} />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {error && (
+          <p className="error" role="alert">
+            Serie {error.fila + 1}: {error.texto}
           </p>
-          {ex.aviso && <p className={estilos.aviso}>{ex.aviso}</p>}
-          {hist.length > 0 && (
-            <div className={estilos.historial}>
-              <span className="rotulo">Últimas veces</span>
-              <ul>
-                {hist.map((h) => (
-                  <li key={h.fecha}>
-                    <span>{fechaCorta(h.fecha)}</span>
-                    <span className="num">{h.series.map((s) => textoSerie(ex, s)).join(' · ')}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
+        )}
+        {iniciales.some((v) => v.repsPrevias !== null) && <p className={estilos.pista}>Si dejás las reps vacías, se usan las de la vez anterior.</p>}
+
+        <button type="button" className="boton chico" aria-expanded={verTecnica} onClick={() => setVerTecnica((v) => !v)}>
+          {verTecnica ? 'Ocultar técnica' : 'Técnica e historial'}
+        </button>
+        {verTecnica && (
+          <div className={estilos.tecnica}>
+            <p>{ex.t}</p>
+            <p>
+              <span className="rotulo">Alternativa </span>
+              {ex.alt}
+            </p>
+            {ex.aviso && <p className={estilos.aviso}>{ex.aviso}</p>}
+            {hist.length > 0 && (
+              <div className={estilos.historial}>
+                <span className="rotulo">Últimas veces</span>
+                <ul>
+                  {hist.map((h) => (
+                    <li key={h.fecha}>
+                      <span>{fechaCorta(h.fecha)}</span>
+                      <span className="num">{h.series.map((s) => textoSerie(ex, s)).join(' · ')}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </article>
   );
 }
@@ -358,12 +375,27 @@ function FormNota({
       {conPeso && (
         <div className="campo">
           <label htmlFor={`${id}-peso`}>Peso de trabajo ({etiquetaUnidad(ex.unidad)})</label>
-          <input id={`${id}-peso`} className="entrada" inputMode="decimal" autoComplete="off" value={peso} onChange={(e) => setPeso(e.target.value)} aria-invalid={Boolean(error)} />
+          <input
+            id={`${id}-peso`}
+            className="entrada"
+            inputMode="decimal"
+            autoComplete="off"
+            value={peso}
+            onChange={(e) => setPeso(e.target.value)}
+            aria-invalid={Boolean(error)}
+          />
         </div>
       )}
       <div className="campo">
         <label htmlFor={`${id}-nota`}>Nota</label>
-        <textarea id={`${id}-nota`} className="entrada" maxLength={300} placeholder="Ej.: asiento en 4, agarre en la marca" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <textarea
+          id={`${id}-nota`}
+          className="entrada"
+          maxLength={300}
+          placeholder="Ej.: asiento en 4, agarre en la marca"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+        />
       </div>
       {error && (
         <p className="error" role="alert">

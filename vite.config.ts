@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // Nombre visible de la app. Para cambiarlo, cambiá también src/config.ts e index.html.
-const NOMBRE = 'Libreta';
+const NOMBRE = 'Forja';
 
 export default defineConfig({
   plugins: [
@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: `${NOMBRE} · Entrenamiento y comidas`,
         short_name: NOMBRE,
-        description: 'Rutina del gimnasio, diario de comidas y seguimiento del plan.',
+        description: 'Rutina del gimnasio, diario de comidas y progreso.',
         lang: 'es-AR',
         start_url: '/',
         scope: '/',

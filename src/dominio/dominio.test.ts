@@ -18,6 +18,10 @@ import {
   ultimaVez,
   valoresIniciales,
   diaPorId,
+  bloquesDelDia,
+  esOrdenOriginal,
+  lugarAlArrastrar,
+  mover,
 } from './rutina';
 import { ErrorImportacion, sanearDia, sanearExportacion, sanearItem, sanearPerfil, sanearSesion } from './saneo';
 import type { Dia, ItemComida, Sesion } from './tipos';
@@ -427,5 +431,65 @@ describe('acceso', () => {
     expect(sanearPerfil({ nombre: 'Ana', rutina: null }).rutina).toBeNull();
     expect(sanearPerfil({ nombre: 'Ana', rutina: '<script>' }).rutina).toBeNull();
     expect('rutina' in sanearPerfil({ nombre: 'Nahu' })).toBe(false);
+  });
+});
+
+describe('orden propio de los ejercicios', () => {
+  const torsoB = diaPorId(RUTINA_PERSONAL, 'torso-b')!;
+
+  it('agrupa las superseries en un bloque y numera según la posición', () => {
+    const b = bloquesDelDia(torsoB);
+    expect(b).toHaveLength(7);
+    expect(b[5]!.etiquetas).toEqual(['6a', '6b']);
+    expect(b[5]!.ejercicios).toHaveLength(2);
+    expect(
+      esOrdenOriginal(
+        torsoB,
+        b.map((x) => x.id),
+      ),
+    ).toBe(true);
+  });
+
+  it('aplica el orden guardado; lo que no está en él va al final', () => {
+    const ids = bloquesDelDia(torsoB).map((x) => x.id);
+    const orden = mover(ids, 5, 0);
+    const b = bloquesDelDia(torsoB, orden);
+    expect(b[0]!.ejercicios.map((e) => e.n)).toEqual(['Elevación lateral', 'Face pull en polea']);
+    expect(b[0]!.etiquetas).toEqual(['1a', '1b']);
+    expect(b[1]!.etiquetas).toEqual(['2']);
+    expect(esOrdenOriginal(torsoB, orden)).toBe(false);
+    // Un orden viejo con ids que ya no están y le faltan bloques.
+    const parcial = bloquesDelDia(torsoB, ['no-existe', ids[2]!]);
+    expect(parcial[0]!.id).toBe(ids[2]);
+    expect(parcial.slice(1).map((x) => x.id)).toEqual(ids.filter((id) => id !== ids[2]));
+  });
+
+  it('mover no cambia la lista original y respeta los bordes', () => {
+    const l = ['a', 'b', 'c'];
+    expect(mover(l, 0, 2)).toEqual(['b', 'c', 'a']);
+    expect(mover(l, 2, 0)).toEqual(['c', 'a', 'b']);
+    expect(mover(l, 1, 9)).toEqual(['a', 'c', 'b']);
+    expect(l).toEqual(['a', 'b', 'c']);
+  });
+
+  it('al arrastrar, calcula el lugar y cuánto se corren los demás', () => {
+    const filas = [
+      { id: 'a', top: 0, alto: 60 },
+      { id: 'b', top: 70, alto: 60 },
+      { id: 'c', top: 140, alto: 100 },
+      { id: 'd', top: 250, alto: 60 },
+    ];
+    // Sin pasar la mitad de la siguiente, queda en su lugar.
+    expect(lugarAlArrastrar(filas, 0, 10, 90)).toEqual({ hasta: 0, correr: {} });
+    // Bajando «a» más allá de la mitad de «c»: «b» y «c» suben lo que ocupa «a».
+    expect(lugarAlArrastrar(filas, 0, 10, 200)).toEqual({ hasta: 2, correr: { b: -70, c: -70 } });
+    // Subiendo «d» hasta arriba: los demás bajan.
+    expect(lugarAlArrastrar(filas, 3, 10, 5)).toEqual({ hasta: 0, correr: { a: 70, b: 70, c: 70 } });
+  });
+
+  it('el orden guardado se sanea', () => {
+    const p = sanearPerfil({ nombre: 'Ana', orden: { 'torso-b': ['elev-lateral', 'elev-lateral', 5, '<x>'], 'DÍA MALO': ['a'], vacio: [] } });
+    expect(p.orden).toEqual({ 'torso-b': ['elev-lateral'] });
+    expect('orden' in sanearPerfil({ nombre: 'Ana', orden: 'nada' })).toBe(false);
   });
 });

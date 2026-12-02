@@ -17,7 +17,7 @@ import {
 } from './tipos';
 
 /** La cuenta de siempre del modo demo: es la administradora. */
-const USUARIO_DEMO: Usuario = { uid: 'demo', email: 'demo@libreta.local' };
+const USUARIO_DEMO: Usuario = { uid: 'demo', email: 'demo@forja.local' };
 const CLAVE_SESION = 'libreta-demo-sesion';
 const CLAVE_CUENTAS = 'libreta-demo-cuentas';
 const CLAVE_ACCESOS = 'libreta-demo-accesos';

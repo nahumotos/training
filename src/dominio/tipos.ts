@@ -187,6 +187,8 @@ export interface Perfil {
    * Sin el campo (perfiles anteriores): ya tiene sus objetivos.
    */
   objetivosPropios?: boolean;
+  /** Orden propio de los ejercicios por día de rutina: id del día → id del primer ejercicio de cada bloque. */
+  orden?: Record<string, string[]>;
 }
 
 /** Qué busca la persona con la rutina. */
@@ -226,6 +228,7 @@ export interface NotaSemana {
 
 /** Formato de exportación e importación de todos los datos. */
 export interface Exportacion {
+  // Identificador del formato desde que la app se llamaba Libreta: se mantiene para importar copias viejas.
   formato: 'libreta';
   version: 1;
   exportado: string;

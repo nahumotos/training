@@ -95,3 +95,19 @@ Ajustes se mantienen en una columna de lectura.
   «No habilitado».
 - En Administración, cada sección es un interruptor (como los de Ajustes del iPhone). Rutina aparece
   siempre encendida y bloqueada.
+
+## Barra de pestañas
+
+- Detrás de la pestaña elegida hay una pastilla (rosa suave) que se desliza de una pestaña a otra con
+  un resorte corto (`--resorte`, 0,56 s, rebote del 1 %). En la barra lateral baja de fila en fila.
+- El color y la pastilla responden al toque, sin esperar a que cargue la pantalla nueva; el ícono da un
+  saltito al llegar (0,32 s). Con «reducir movimiento», la pastilla cambia de lugar sin deslizarse y el
+  ícono no salta.
+
+## Ordenar ejercicios
+
+- Cada ejercicio (o superserie) tiene tres rayitas arriba a la derecha, como en las listas del iPhone.
+  Al apretarlas, la lista se compacta (solo número y nombre) para que el arrastre sea corto; el bloque
+  arrastrado flota con sombra y los demás se corren para dejarle lugar.
+- Sin arrastrar: un toque en las rayitas muestra flechas para subir y bajar; con teclado, ↑ y ↓ sobre
+  las rayitas. «Listo» flota arriba de la barra de pestañas.

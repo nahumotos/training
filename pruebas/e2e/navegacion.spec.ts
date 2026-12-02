@@ -16,7 +16,7 @@ test.describe('cada pantalla', () => {
     test(`${ruta}: carga, sin scroll horizontal y accesible`, async ({ page }) => {
       await page.goto(ruta);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
-      await expect(page).toHaveTitle(/Libreta/);
+      await expect(page).toHaveTitle(/Forja/);
       await sinDesborde(page);
       await accesible(page);
     });

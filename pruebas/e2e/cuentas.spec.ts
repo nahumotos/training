@@ -2,7 +2,7 @@ import { accesible, expect, sinDesborde, test } from './ayuda';
 import type { Page } from '@playwright/test';
 
 // Cuentas nuevas (registro abierto), elección de rutina, secciones no habilitadas y el
-// panel de administración. En el modo demo, la cuenta de siempre (demo@libreta.local, o
+// panel de administración. En el modo demo, la cuenta de siempre (demo@forja.local, o
 // cualquier email que no esté registrado) es la administradora.
 
 const CLAVE = 'clave-larga-1';
@@ -47,7 +47,7 @@ test('crear una cuenta, elegir rutina y entrenar con solo Rutina habilitada', as
   await form.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByRole('alert')).toContainText('Las contraseñas no coinciden');
   // El email de una cuenta que ya existe no se puede volver a registrar.
-  await form.getByLabel('Email').fill('demo@libreta.local');
+  await form.getByLabel('Email').fill('demo@forja.local');
   await form.getByLabel('Repetí la contraseña').fill(CLAVE);
   await form.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByRole('alert')).toContainText('Ya hay una cuenta con ese email');
@@ -146,7 +146,7 @@ test('el admin habilita secciones a una cuenta y le llegan al instante', async (
 
   // Entra la cuenta administradora.
   await salir(page);
-  await ingresar(page, 'demo@libreta.local', 'cualquiera');
+  await ingresar(page, 'demo@forja.local', 'cualquiera');
   await page.getByRole('banner').getByRole('link', { name: 'Administración' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cuentas');
   const fila = page.getByRole('listitem', { name: 'lucas@ejemplo.com' });
@@ -154,7 +154,7 @@ test('el admin habilita secciones a una cuenta y le llegan al instante', async (
   await expect(fila.getByRole('switch', { name: 'Rutina' })).toBeDisabled();
   await expect(fila.getByRole('switch', { name: 'Comidas' })).not.toBeChecked();
   // La propia cuenta admin ve todo y no se puede cambiar.
-  const propia = page.getByRole('listitem', { name: 'demo@libreta.local' });
+  const propia = page.getByRole('listitem', { name: 'demo@forja.local' });
   await expect(propia).toContainText('Admin');
   await expect(propia.getByRole('switch', { name: 'Comidas' })).toBeDisabled();
   await accesible(page);

@@ -42,6 +42,8 @@ const TRAZOS = {
   izquierda: <path d="m15 18-6-6 6-6" />,
   derecha: <path d="m9 18 6-6-6-6" />,
   abajo: <path d="m6 9 6 6 6-6" />,
+  arriba: <path d="m6 15 6-6 6 6" />,
+  rayitas: <path d="M4.5 8h15M4.5 12h15M4.5 16h15" />,
   lapiz: (
     <>
       <path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z" />

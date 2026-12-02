@@ -1,5 +1,5 @@
 /**
- * Lógica del Worker de IA de Libreta (el punto de entrada está en index.ts).
+ * Lógica del Worker de IA de Forja (el punto de entrada está en index.ts).
  *
  * POST /estimar  { descripcion, imagenes: [{ tipo, datos(base64) }], objetivoProteina }
  *   → 200 { items: [{ n, por, p, c, g, k }], comentario }

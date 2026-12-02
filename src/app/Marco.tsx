@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Icono, type NombreIcono } from '../componentes/Icono';
 import { NOMBRE_APP } from '../config';
@@ -57,6 +57,11 @@ export function Marco({ children }: { children: ReactNode }) {
   const { acceso, puede } = useDatos();
   const principal = useRef<HTMLElement>(null);
   const primerRender = useRef(true);
+  // Pestaña activa, para la pastilla que se desliza detrás (en Ajustes o Administración no hay).
+  // Al tocar una pestaña la pastilla sale enseguida, sin esperar a que cargue la pantalla nueva.
+  const [tocada, setTocada] = useState<{ i: number; desde: string } | null>(null);
+  const activa =
+    tocada?.desde === pathname ? tocada.i : SECCIONES.findIndex((s) => (s.fin ? pathname === s.a : pathname === s.a || pathname.startsWith(`${s.a}/`)));
 
   // Al cambiar de pantalla: arriba de todo y el foco en el contenido (para lectores de pantalla).
   useEffect(() => {
@@ -94,10 +99,20 @@ export function Marco({ children }: { children: ReactNode }) {
         </div>
       </header>
       <nav className={estilos.nav} aria-label="Principal">
-        {SECCIONES.map((s) => {
+        <span className={estilos.pastilla} aria-hidden="true" data-oculta={activa < 0 || undefined} style={{ '--i': Math.max(activa, 0) } as CSSProperties} />
+        {SECCIONES.map((s, i) => {
           const bloqueada = !puede(s.seccion);
           return (
-            <NavLink key={s.a} to={s.a} end={s.fin} className={estilos.enlace} data-bloqueada={bloqueada || undefined}>
+            <NavLink
+              key={s.a}
+              to={s.a}
+              end={s.fin}
+              className={estilos.enlace}
+              data-bloqueada={bloqueada || undefined}
+              // Se ve elegida desde el toque (aria-current sigue a la pantalla que se muestra).
+              data-activa={activa === i || undefined}
+              onClick={() => setTocada({ i, desde: pathname })}
+            >
               <span className={estilos.iconoNav}>
                 <Icono nombre={s.icono} />
                 {bloqueada && (

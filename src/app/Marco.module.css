@@ -94,7 +94,9 @@
   text-decoration: none;
   cursor: pointer;
   flex: none;
-  transition: background-color var(--rapido) ease;
+  transition:
+    background-color var(--rapido) ease,
+    transform var(--rapido) var(--curva);
 }
 
 .icono svg {
@@ -105,6 +107,11 @@
 .icono:hover,
 .icono:active {
   background: color-mix(in srgb, var(--superficie) 92%, var(--tinta));
+}
+
+/* Al apretar, el botón redondo se achica apenas (como los del iPhone). */
+.icono:active {
+  transform: scale(0.94);
 }
 
 .icono:global(.active) {
@@ -134,6 +141,8 @@
 }
 
 .enlace {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -160,12 +169,61 @@
   transform: scale(0.86);
 }
 
-.enlace:global(.active) {
+.enlace[data-activa] {
   color: var(--acento-texto);
 }
 
-.enlace:global(.active) svg {
+/* La pestaña elegida: el ícono toma color y da un saltito al llegar. */
+.enlace[data-activa] .iconoNav > svg {
   color: var(--rosa);
+  animation: saltoIcono 320ms var(--curva);
+}
+
+@keyframes saltoIcono {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Pastilla detrás de la pestaña elegida: se desliza de una a otra, con un resorte suave. */
+.pastilla {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  left: max(4px, env(safe-area-inset-left, 0px));
+  width: calc((100% - max(4px, env(safe-area-inset-left, 0px)) - max(4px, env(safe-area-inset-right, 0px))) / 5);
+  height: calc(var(--alto-nav) - 4px);
+  transform: translateX(calc(var(--i, 0) * 100%));
+  transition:
+    transform 300ms var(--curva),
+    opacity var(--normal) ease;
+  pointer-events: none;
+}
+
+.pastilla::before {
+  content: '';
+  position: absolute;
+  inset: 3px 7px 5px;
+  border-radius: 16px;
+  background: var(--acento-suave);
+}
+
+.pastilla[data-oculta] {
+  opacity: 0;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  .pastilla {
+    transition:
+      transform var(--resorte-duracion) var(--resorte),
+      opacity var(--normal) ease;
+  }
 }
 
 .iconoNav {
@@ -309,10 +367,23 @@
     background: var(--tinte);
   }
 
-  .enlace:global(.active) {
-    background: var(--acento-suave);
+  .enlace[data-activa] {
     color: var(--acento-texto);
     font-weight: 600;
+  }
+
+  /* En la barra lateral la pastilla baja de fila en fila (44 px de alto y 2 de separación). */
+  .pastilla {
+    top: 0;
+    left: 14px;
+    width: calc(100% - 28px);
+    height: 44px;
+    transform: translateY(calc(var(--i, 0) * 46px));
+  }
+
+  .pastilla::before {
+    inset: 0;
+    border-radius: 10px;
   }
 
   .principal {
@@ -321,5 +392,16 @@
     margin-left: calc(var(--ancho-riel) + max(32px, (100vw - var(--ancho-riel) - var(--ancho-amplio)) / 2));
     margin-right: auto;
     padding-top: 36px;
+  }
+}
+
+/* Con «reducir movimiento»: la pastilla cambia de lugar sin deslizarse y el ícono no salta. */
+@media (prefers-reduced-motion: reduce) {
+  .pastilla {
+    transition: opacity var(--normal) ease;
+  }
+
+  .enlace[data-activa] .iconoNav > svg {
+    animation: none;
   }
 }

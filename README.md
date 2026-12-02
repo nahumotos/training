@@ -1,4 +1,6 @@
-# Libreta · Entrenamiento y comidas
+# Forja · Entrenamiento y comidas
+
+(Antes se llamaba Libreta. Las copias exportadas con ese nombre se siguen pudiendo importar.)
 
 Sitio web (instalable en el teléfono como app) para seguir la rutina de entrenamiento y las comidas:
 registrar cada serie en el gimnasio, cargar lo que se come, ver el progreso semanal y armar el resumen
@@ -17,7 +19,7 @@ Cualquiera puede crear su cuenta desde la página. Cada cuenta elige su propia r
 | --- | --- |
 | **Ingreso** | Ingresar o crear una cuenta (nombre opcional, email y contraseña de 8 caracteres o más). Una cuenta nueva empieza eligiendo su rutina. |
 | **Hoy** | Qué entrenamiento toca (con el día comodín de cada rutina), proteína y calorías del día, próxima comida para cargar, vaso de agua con un toque y cómo viene la semana (entrenamientos, días con proteína, pasos). Sin Comidas habilitado, o sin metas puestas, muestra las series de la semana. |
-| **Rutina** | Elegir la rutina: se marca cuántos días por semana (2 a 6) y el objetivo (músculo, fuerza, ponerse en forma, glúteos y piernas) y se muestran las que encajan, entre 12 rutinas armadas (cuerpo completo, torso/pierna, empuje/tirón/pierna, glúteos, fuerza y acondicionamiento). Cada día tiene entrada en calor, animación de cada ejercicio (posición inicial y final), peso de trabajo y nota por ejercicio. Cada serie se marca al terminarla: queda guardada y arranca el descanso (con ±15 s, aviso sonoro y pantalla encendida). Propone el peso de la última vez y avisa cuándo subir (doble progresión). Historial por ejercicio. Se puede cambiar de rutina cuando se quiera; lo registrado queda guardado. |
+| **Rutina** | Elegir la rutina: se marca cuántos días por semana (2 a 6) y el objetivo (músculo, fuerza, ponerse en forma, glúteos y piernas) y se muestran las que encajan, entre 12 rutinas armadas (cuerpo completo, torso/pierna, empuje/tirón/pierna, glúteos, fuerza y acondicionamiento). Cada día tiene entrada en calor, animación de cada ejercicio (posición inicial y final), peso de trabajo y nota por ejercicio. Cada serie se marca al terminarla: queda guardada y arranca el descanso (con ±15 s, aviso sonoro y pantalla encendida). Propone el peso de la última vez y avisa cuándo subir (doble progresión). Historial por ejercicio. Se puede cambiar de rutina cuando se quiera; lo registrado queda guardado. Los ejercicios de cada día se reordenan arrastrando las tres rayitas de cada uno (o con sus flechas, o las teclas ↑ y ↓); el orden queda guardado por día y se puede volver al de la rutina. |
 | **Comidas** | Diario por día con 5 comidas. Se carga desde una lista de ~50 alimentos argentinos (con buscador, categorías, recientes y «Mis alimentos»), a mano (calcula las calorías con los macros) o con **foto o texto analizados por IA** (cada foto es un plato distinto y se suman). Cantidades, quitar con «Deshacer», copiar lo de ayer. Además: agua, pasos, horarios de sueño, energía, peso, cintura, molestias y nota. |
 | **Progreso** | Semana por semana: indicadores, proteína y calorías por día, mejores series por ejercicio, peso y cintura, y el **resumen para la revisión** («Copiar resumen» para pegar en el chat de coaching). |
 | **Plan** | La guía de la rutina elegida: su semana y las reglas para progresar. Es la misma para todas las cuentas (el plan personal de la Fase 1 está en Obsidian, no en la app). |
@@ -157,7 +159,7 @@ creá `.env.local` (ver más abajo) y corré `npm run dev`.
    ID del documento = tu **UID**, y un campo cualquiera (por ejemplo `nombre`: `Nahu`). Desde la app
    nadie puede crear este documento.
 5. **Datos de la app web**: *Configuración del proyecto → Tus apps → Web (`</>`)*, registrala como
-   «Libreta» y copiá los valores a un archivo `.env.local` en la raíz (podés partir de `.env.ejemplo`):
+   «Forja» y copiá los valores a un archivo `.env.local` en la raíz (podés partir de `.env.ejemplo`):
 
    ```
    VITE_FIREBASE_API_KEY=...
@@ -254,8 +256,8 @@ Si la CSP bloquea al Worker porque usás un dominio propio en vez de `workers.de
 ## Pruebas
 
 ```bash
-npm run check                 # ESLint + TypeScript + 39 pruebas de lógica (Vitest)
-npm run test:e2e              # 81 pruebas de punta a punta (Playwright, Chromium; 1 es de teclado y solo corre en escritorio)
+npm run check                 # ESLint + TypeScript + 44 pruebas de lógica (Vitest)
+npm run test:e2e              # 85 pruebas de punta a punta (Playwright, Chromium; 1 es de teclado y solo corre en escritorio)
 cd ia-worker && npm run check # tipos + 27 pruebas del Worker + empaquetado de prueba de Wrangler
 ```
 
@@ -266,7 +268,8 @@ Firebase Hosting (incluida la CSP), en tamaño de teléfono y de escritorio, con
 - cada pantalla: carga, sin scroll horizontal (320, 390, 768 y 1280 px) y accesibilidad con axe-core,
   en modo claro y oscuro;
 - rutina: validaciones, marcar y corregir series, descanso, arrastre de peso, recarga, semana siguiente,
-  notas, animaciones y entrada en calor;
+  notas, animaciones y entrada en calor; reordenar ejercicios arrastrando (con mouse y con el dedo), con
+  las flechas y con el teclado, sin perder lo escrito;
 - comidas: lista, cantidades, quitar y deshacer, manual con validación, «Mis alimentos», IA por texto y
   por fotos (simulada), cancelar, copiar de ayer y el resto del día;
 - metas (también las de una cuenta nueva, que arranca sin ninguna), inicio de la rutina, exportar e

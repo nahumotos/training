@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { NOMBRE_APP } from '../config';
 import { diaVacio } from '../dominio/comidas';
 import { hoyIso } from '../dominio/fechas';
 import type { AlimentoPropio, Dia, NotaEjercicio, NotaSemana, Sesion } from '../dominio/tipos';
@@ -62,6 +63,6 @@ export function useHoy(): string {
 /** Cambia el título de la pestaña según la pantalla. */
 export function useTitulo(titulo: string): void {
   useEffect(() => {
-    document.title = titulo ? `${titulo} · Libreta` : 'Libreta';
+    document.title = titulo ? `${titulo} · ${NOMBRE_APP}` : NOMBRE_APP;
   }, [titulo]);
 }
