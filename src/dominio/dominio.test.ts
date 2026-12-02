@@ -332,6 +332,9 @@ describe('progreso', () => {
   });
 });
 
+/** Las fotos que hay en public/ejercicios (chico y grande). */
+const FOTOS = new Set(Object.keys(import.meta.glob('../../public/ejercicios/*/*.webp')));
+
 describe('rutinas armadas', () => {
   const todas = [RUTINA_PERSONAL, ...PLANTILLAS];
 
@@ -355,6 +358,34 @@ describe('rutinas armadas', () => {
       }
     }
     expect(Object.keys(RUTINAS)).toHaveLength(todas.length);
+  });
+
+  it('las fotos de ejercicios y de la entrada en calor existen, y no queda texto del seguimiento personal', () => {
+    for (const r of PLANTILLAS)
+      for (const d of r.dias) {
+        for (const img of [...d.ex.map((e) => e.img), ...[...d.calor, ...(d.final ?? [])].flatMap((c) => (c.img ? [c.img] : []))])
+          for (const t of ['chico', 'grande'])
+            for (const i of [0, 1]) expect(FOTOS.has(`../../public/ejercicios/${t}/${img}-${i}.webp`), `${d.id}: ${img}`).toBe(true);
+        for (const e of d.ex) expect(e.aviso ?? '', e.id).not.toMatch(/revisión semanal/);
+      }
+  });
+
+  it('incluye la rutina de hipertrofia de 3 días del gimnasio, tal como la daban', () => {
+    const h = RUTINAS['hipertrofia-3']!;
+    expect(sugerirRutinas(PLANTILLAS, 3, 'musculo').principales.map((r) => r.id)).toContain('hipertrofia-3');
+    expect(h.dias.map((d) => d.nombre)).toEqual(['Pecho y tríceps', 'Pierna completa', 'Espalda, hombro y bíceps']);
+    const series = (id: string) => h.dias.flatMap((d) => d.ex).find((e) => e.id === id);
+    expect(series('press-banca')).toMatchObject({ s: 4, r: [10, 12] });
+    expect(series('press-declinado-mancuernas')).toMatchObject({ s: 3, r: [10, 10], porBrazo: true });
+    expect(series('triceps-polea')).toMatchObject({ s: 3, r: [12, 15] });
+    expect(series('aductores')).toMatchObject({ s: 3, r: [15, 15] });
+    expect(series('elev-lateral-doblado')).toMatchObject({ s: 3, r: [12, 12] });
+    expect(h.dias.map((d) => d.ex.length)).toEqual([5, 5, 6]);
+    expect(h.dias.map((d) => d.calor.map((c) => c.dosis))).toEqual([
+      ['3 × 12', '3 × 12', '3 × 12'],
+      ['2 × 16', '2 × 12', '2 × 16'],
+      ['3 × 16', '3 × 16', '3 × 16'],
+    ]);
   });
 
   it('hay rutinas para cada objetivo y para cada cantidad de días', () => {

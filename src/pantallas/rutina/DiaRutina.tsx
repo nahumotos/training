@@ -30,11 +30,11 @@ function leerCalorAbierto(): boolean {
 
 export function DiaRutinaPantalla() {
   const { diaId = '' } = useParams();
-  const { rutina } = useDatos();
+  const { rutina, perfilCargado } = useDatos();
   const dia = rutina ? diaPorId(rutina, diaId) : undefined;
   useTitulo(dia ? dia.nombre : 'Rutina');
-  // Sin rutina elegida, se elige primero.
-  if (!rutina) return <Navigate to="/rutina" replace />;
+  // Sin rutina elegida, se elige primero (una vez que llegó el perfil: al abrir la app puede tardar).
+  if (!rutina) return perfilCargado ? <Navigate to="/rutina" replace /> : <Cargando />;
   if (!dia) return <NoEncontrada />;
   return <DiaRutinaContenido dia={dia} />;
 }

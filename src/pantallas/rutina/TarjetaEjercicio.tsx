@@ -140,6 +140,8 @@ export function TarjetaEjercicio({
     : [];
   const idPanel = `${idBase}-anim`;
   const unidad = etiquetaUnidad(ex.unidad);
+  // Un número fijo («12») o un rango («10–12»).
+  const reps = ex.r[0] === ex.r[1] ? String(ex.r[0]) : `${ex.r[0]}–${ex.r[1]}`;
 
   return (
     <article className={`tarjeta ${estilos.ejercicio}`} aria-labelledby={`${idBase}-titulo`} data-compacta={compacta || undefined}>
@@ -174,7 +176,7 @@ export function TarjetaEjercicio({
           <div>
             <dt>Reps{ex.porBrazo ? ' x brazo' : ''}</dt>
             <dd>
-              {ex.r[0]}–{ex.r[1]}
+              {reps}
             </dd>
           </div>
           <div>
@@ -275,7 +277,7 @@ export function TarjetaEjercicio({
                       inputMode="numeric"
                       autoComplete="off"
                       aria-label={`Repeticiones de la serie ${i + 1}${previas ? `; la vez anterior hiciste ${previas}` : ''}`}
-                      placeholder={previas ? String(previas) : `${ex.r[0]}–${ex.r[1]}`}
+                      placeholder={previas ? String(previas) : reps}
                       value={b.reps}
                       onChange={(e) => cambiar(i, 'reps', e.target.value)}
                       onBlur={() => corregir(i)}

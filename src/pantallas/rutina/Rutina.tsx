@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Cargando } from '../../app/Estados';
 import { EnlaceDeslizante } from '../../app/EnlaceDeslizante';
 import { Icono } from '../../componentes/Icono';
 import { DIAS_HISTORIAL } from '../../config';
@@ -12,9 +13,9 @@ import { ElegirRutina } from './ElegirRutina';
 import estilos from './Rutina.module.css';
 
 export function Rutina() {
-  const { rutina } = useDatos();
-  // Una cuenta nueva elige primero su rutina.
-  if (!rutina) return <ElegirRutina />;
+  const { rutina, perfilCargado } = useDatos();
+  // Una cuenta nueva elige primero su rutina (sabiendo ya si tiene una: el perfil puede tardar en llegar).
+  if (!rutina) return perfilCargado ? <ElegirRutina /> : <Cargando />;
   return <RutinaActual rutina={rutina} />;
 }
 

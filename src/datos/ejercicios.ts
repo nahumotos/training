@@ -4,11 +4,13 @@ import { RUTINA_FASE1 } from './rutinaFase1';
 /** Lo fijo de un ejercicio: cómo se llama, qué trabaja, cómo se anota el peso y cómo se hace. */
 export type BaseEjercicio = Pick<Ejercicio, 'img' | 'n' | 'm' | 'unidad' | 't' | 'alt' | 'aviso' | 'basico'>;
 
-// Los ejercicios de la rutina Fase 1 se reutilizan tal cual (misma técnica y misma foto).
+// Los ejercicios de la rutina Fase 1 se reutilizan (misma técnica y misma foto). Los avisos que
+// hablan del seguimiento personal de Nahu se cambian por uno que sirva a cualquiera.
+const avisoGeneral = (aviso: string | undefined) => aviso?.replace('y avisá en la revisión semanal', 'y consultá con un kinesiólogo');
 const DE_FASE1: Record<string, BaseEjercicio> = {};
 for (const d of RUTINA_FASE1) {
   for (const e of d.ex) {
-    DE_FASE1[e.id] ??= { img: e.img, n: e.n, m: e.m, unidad: e.unidad, t: e.t, alt: e.alt, aviso: e.aviso, basico: e.basico };
+    DE_FASE1[e.id] ??= { img: e.img, n: e.n, m: e.m, unidad: e.unidad, t: e.t, alt: e.alt, aviso: avisoGeneral(e.aviso), basico: e.basico };
   }
 }
 
@@ -132,6 +134,27 @@ const NUEVOS: Record<string, BaseEjercicio> = {
     img: 'crunch', n: 'Abdominales (crunch)', m: 'Abdomen', unidad: 'corporal',
     t: 'Boca arriba con las rodillas dobladas. Despegá los hombros del piso llevando las costillas hacia la cadera, sin tirar del cuello.',
     alt: 'Crunch en polea.',
+  },
+  'press-declinado-mancuernas': {
+    img: 'press-declinado-mancuernas', n: 'Press declinado con mancuernas', m: 'Pecho inferior, tríceps', unidad: 'cu',
+    t: 'Banco declinado con los pies trabados. Bajá las mancuernas hasta los costados del pecho, con los codos a unos 45° del cuerpo, y empujá hacia arriba sin chocarlas.',
+    alt: 'Press declinado en máquina, o fondos asistidos.',
+  },
+  'triceps-barra-pie': {
+    img: 'triceps-barra-pie', n: 'Extensión de tríceps con barra de pie', m: 'Tríceps', unidad: 'kg',
+    t: 'De pie, la barra arriba de la cabeza con los brazos estirados. Doblá solo los codos para bajarla detrás de la cabeza y volvé a estirar. Codos apuntando hacia adelante y abdomen firme.',
+    alt: 'Extensión de tríceps sobre la cabeza en polea, o con una mancuerna.',
+  },
+  aductores: {
+    img: 'aductores', n: 'Aducción de cadera en máquina', m: 'Aductores', unidad: 'kg',
+    t: 'Espalda apoyada y piernas abiertas. Cerrá las piernas contra la resistencia, aguantá un segundo y volvé despacio, sin dejar que el peso golpee.',
+    alt: 'Aducción en polea baja, de a una pierna.',
+  },
+  'elev-lateral-doblado': {
+    img: 'elev-lateral', n: 'Elevación lateral con brazo doblado', m: 'Hombro lateral', unidad: 'cu',
+    t: 'Codos apenas doblados y fijos. Subí los brazos hacia los costados hasta la altura de los hombros, sin balancear el cuerpo, y bajá en 2–3 s.',
+    alt: 'Elevación lateral en polea baja, un brazo por vez.',
+    aviso: 'Si te molesta el hombro, bajá el peso y subí solo hasta donde no moleste. Si sigue, consultá con un kinesiólogo.',
   },
 };
 

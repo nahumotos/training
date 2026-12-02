@@ -51,7 +51,8 @@ interface DatosDia {
   nombre: string;
   foco: string;
   duracion: string;
-  calor: keyof typeof CALOR;
+  /** Una de las entradas en calor de siempre, o una propia del día. */
+  calor: keyof typeof CALOR | Calentamiento[];
   ex: Ejercicio[];
   final?: Calentamiento[];
 }
@@ -67,7 +68,7 @@ function dias(lista: DatosDia[]): DiaRutina[] {
     nombre: d.nombre,
     foco: d.foco,
     duracion: d.duracion,
-    calor: CALOR[d.calor],
+    calor: typeof d.calor === 'string' ? CALOR[d.calor] : d.calor,
     ex: d.ex,
     ...(d.final ? { final: d.final } : {}),
   }));
@@ -414,6 +415,48 @@ export const PLANTILLAS: Rutina[] = [
         id: 'fc4-pb', dow: 5, tipo: 'pierna', letra: 'B', nombre: 'Pierna B', foco: 'Prensa, glúteo y swing + cinta', duracion: '60 min', calor: 'inf',
         ex: [ej('prensa', 3, [12, 15], 75, '2'), ej('hip-thrust', 3, [10, 12], 75, '2'), ej('step-up', 3, [10, 12], 60, '2'), ej('swing-kettlebell', 3, [15, 20], 60, '2'), ej('crunch', 3, [15, 20], 45, '1')],
         final: [CINTA],
+      },
+    ]),
+  },
+  {
+    // La rutina que le daban a Nahu en su gimnasio antes del plan Fase 1, tal como figuraba:
+    // ejercicios, series, repeticiones y entrada en calor de cada día. El gimnasio no ponía
+    // descanso ni RIR; los de acá son los de las demás rutinas para ejercicios parecidos.
+    id: 'hipertrofia-3',
+    nombre: 'Hipertrofia · 3 días',
+    frecuencia: 3,
+    objetivos: ['musculo'],
+    nivel: 'principiante',
+    descripcion: 'Un día para cada grupo: pecho y tríceps, pierna completa, y espalda, hombro y bíceps. Abdominales o movilidad al empezar cada día.',
+    comodin: [6],
+    descanso: 'Caminá 30–40 min los días sin pesas.',
+    dias: dias([
+      {
+        id: 'h3-pt', dow: 1, tipo: 'empuje', letra: 'A', nombre: 'Pecho y tríceps', foco: 'Pecho y tríceps', duracion: '50–60 min',
+        calor: [
+          { n: 'Bicho muerto', dosis: '3 × 12', img: 'bicho-muerto', nota: 'Boca arriba, brazos y piernas arriba. Bajá un brazo y la pierna contraria sin despegar la zona lumbar del piso.' },
+          { n: 'Espinales en cuadrupedia', dosis: '3 × 12', nota: 'En cuatro apoyos, estirá un brazo y la pierna contraria, aguantá un segundo y cambiá.' },
+          { n: 'Abdominales (crunch)', dosis: '3 × 12', img: 'crunch' },
+        ],
+        ex: [ej('press-banca', 4, [10, 12], 120, '2'), ej('press-inclinado', 4, [10, 12], 120, '2'), { ...ej('press-declinado-mancuernas', 3, [10, 10], 90, '2'), porBrazo: true }, ej('triceps-barra-pie', 4, [10, 12], 90, '1–2'), ej('triceps-polea', 3, [12, 15], 60, '1–2')],
+      },
+      {
+        id: 'h3-pi', dow: 3, tipo: 'pierna', letra: 'B', nombre: 'Pierna completa', foco: 'Cuádriceps, isquios, glúteo, aductores y gemelos', duracion: '50–60 min',
+        calor: [
+          { n: 'Movilidad cadera 90/90', dosis: '2 × 16', nota: 'Sentado con las dos piernas dobladas a 90°, una adelante y otra al costado. Girá las rodillas hacia el otro lado sin usar las manos.' },
+          { n: 'Movilidad sentadilla', dosis: '2 × 12', img: 'sentadilla-libre', nota: 'Sentadilla sin peso, lenta y bien profunda.' },
+          { n: 'Movilidad psoas-cadera', dosis: '2 × 16', img: 'psoas' },
+        ],
+        ex: [ej('hack', 4, [10, 12], 120, '2'), ej('curl-femoral', 4, [12, 12], 90, '1–2'), ej('puente-gluteo', 3, [12, 15], 90, '1–2'), ej('aductores', 3, [15, 15], 60, '1–2'), ej('gemelos', 4, [10, 12], 60, '1')],
+      },
+      {
+        id: 'h3-ehb', dow: 5, tipo: 'tiron', letra: 'C', nombre: 'Espalda, hombro y bíceps', foco: 'Espalda, hombro y bíceps', duracion: '55–65 min',
+        calor: [
+          { n: 'Abdominal bicicleta', dosis: '3 × 16', img: 'abdominal-bicicleta', nota: 'Llevá un codo hacia la rodilla contraria mientras estirás la otra pierna, alternando.' },
+          { n: 'Abdominal toco tobillo', dosis: '3 × 16', img: 'toco-tobillo', nota: 'Boca arriba con las rodillas dobladas: despegá los hombros y tocá un talón y el otro, alternando.' },
+          { n: 'Espinales alternados', dosis: '3 × 16', img: 'superman', nota: 'Boca abajo, levantá un brazo y la pierna contraria, alternando.' },
+        ],
+        ex: [ej('jalon-ancho', 4, [10, 12], 120, '2'), ej('remo-t', 3, [12, 15], 90, '2'), ej('press-hombro', 4, [10, 12], 120, '2'), ej('elev-lateral-doblado', 3, [12, 12], 60, '1–2'), ej('curl-barra', 4, [10, 12], 90, '1–2'), ej('curl-martillo', 3, [12, 12], 60, '1–2')],
       },
     ]),
   },

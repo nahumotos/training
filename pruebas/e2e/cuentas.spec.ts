@@ -232,3 +232,25 @@ test('Plan muestra la guía de la rutina, no un plan personal', async ({ page })
   await expect(page.getByText(/Hábitos de la etapa/)).toHaveCount(0);
   await accesible(page);
 });
+
+test('la rutina de hipertrofia de 3 días del gimnasio se puede elegir', async ({ page }) => {
+  await salir(page);
+  await registrar(page, 'ana@ejemplo.com');
+  await page.getByRole('radio', { name: '3 días' }).check({ force: true });
+  await page.getByRole('radio', { name: /Ganar músculo/ }).check({ force: true });
+  const tarjeta = page.getByRole('region', { name: 'Rutinas para vos' }).getByRole('article', { name: 'Hipertrofia · 3 días' });
+  await tarjeta.getByText('Ver los 3 días').click();
+  await expect(tarjeta).toContainText('Pecho y tríceps');
+  await expect(tarjeta).toContainText('Press declinado con mancuernas');
+  await expect(tarjeta).toContainText('Espalda, hombro y bíceps');
+  await tarjeta.getByRole('button', { name: 'Elegir esta rutina' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hipertrofia · 3 días');
+
+  // El primer día, con su entrada en calor propia.
+  await page.goto('/rutina/h3-pt');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Día 1: Pecho y tríceps');
+  await page.getByText('Entrada en calor').click();
+  await expect(page.getByText('Bicho muerto')).toBeVisible();
+  await expect(page.getByRole('article', { name: /Press declinado con mancuernas/ })).toContainText('Reps x brazo');
+  await accesible(page);
+});
