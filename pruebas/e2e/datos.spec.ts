@@ -1,12 +1,14 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { accesible, expect, test } from './ayuda';
 
-test('cambiar los objetivos: validación, guardado y efecto en el diario', async ({ page }) => {
+test('cambiar las metas: validación, guardado y efecto en el diario', async ({ page }) => {
   await page.goto('/ajustes');
-  const form = page.getByRole('form', { name: 'Objetivos diarios' });
+  const form = page.getByRole('form', { name: 'Tus metas diarias' });
   const proteina = form.getByRole('group', { name: 'Proteína (g por día)' });
+  // La cuenta de siempre ya tiene sus metas.
+  await expect(proteina.getByLabel('Objetivo')).toHaveValue('130');
   await proteina.getByLabel('Mínimo').fill('150');
-  await form.getByRole('button', { name: 'Guardar objetivos' }).click();
+  await form.getByRole('button', { name: 'Guardar metas' }).click();
   // El mínimo no puede superar al objetivo.
   await expect(form.getByRole('alert').or(form.locator('.error')).first()).toBeVisible();
   await expect(proteina.getByLabel('Mínimo')).toHaveAttribute('aria-invalid', 'true');
@@ -15,25 +17,24 @@ test('cambiar los objetivos: validación, guardado y efecto en el diario', async
   await proteina.getByLabel('Objetivo').fill('150');
   await proteina.getByLabel('Mínimo').fill('140');
   await proteina.getByLabel('Máximo').fill('160');
-  await form.getByRole('button', { name: 'Guardar objetivos' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Objetivos guardados' })).toBeVisible();
+  // Hidratos vacíos: se calculan con las calorías (2.300–2.500) y la proteína.
+  const hidratos = form.getByRole('group', { name: 'Hidratos (g por día, opcional)' });
+  await hidratos.getByLabel('Mínimo').fill('');
+  await hidratos.getByLabel('Máximo').fill('');
+  await form.getByRole('button', { name: 'Guardar metas' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Metas guardadas' })).toBeVisible();
+  await expect(hidratos.getByLabel('Mínimo')).toHaveValue('238');
+  await expect(hidratos.getByLabel('Máximo')).toHaveValue('331');
 
   await page.goto('/comidas');
   await expect(page.getByRole('region', { name: 'Resumen del día' })).toContainText('0 de 150 g');
   await page.reload();
   await expect(page.getByRole('region', { name: 'Resumen del día' })).toContainText('0 de 150 g');
-
-  // Volver a los del plan.
-  await page.goto('/ajustes');
-  await expect(proteina.getByLabel('Objetivo')).toHaveValue('150');
-  await form.getByRole('button', { name: 'Volver a los del plan' }).click();
-  await expect(proteina.getByLabel('Objetivo')).toHaveValue('130');
-  await form.getByRole('button', { name: 'Guardar objetivos' }).click();
   await page.goto('/');
-  await expect(page.getByRole('region', { name: 'Comidas de hoy' })).toContainText('0 de 130 g');
+  await expect(page.getByRole('region', { name: 'Comidas de hoy' })).toContainText('0 de 150 g');
 });
 
-test('cambiar el inicio de la rutina mueve la semana del plan', async ({ page }) => {
+test('cambiar el inicio de la rutina mueve la semana de la rutina', async ({ page }) => {
   await page.goto('/ajustes');
   const form = page.getByRole('form', { name: 'Perfil y rutina' });
   // Datos no válidos: no se guardan y cada campo dice qué corregir.
@@ -51,7 +52,7 @@ test('cambiar el inicio de la rutina mueve la semana del plan', async ({ page })
   await form.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible();
   await page.goto('/');
-  await expect(page.getByRole('region', { name: 'Entrenamiento' })).toContainText('Semana 1 del plan');
+  await expect(page.getByRole('region', { name: 'Entrenamiento' })).toContainText('Semana 1 de tu rutina');
 });
 
 test('exportar e importar una copia de los datos', async ({ page, browser }, info) => {
@@ -59,8 +60,14 @@ test('exportar e importar una copia de los datos', async ({ page, browser }, inf
   await page.goto('/comidas');
   await page.getByRole('button', { name: /Agregar al almuerzo/ }).click();
   await page.getByRole('dialog').getByRole('searchbox').fill('pechuga');
-  await page.getByRole('dialog').getByRole('button', { name: /^Pechuga de pollo/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: /^Agregar ·/ }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Pechuga de pollo/ })
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Agregar ·/ })
+    .click();
   await page.getByRole('dialog').getByRole('button', { name: 'Listo' }).click();
   await page.goto('/rutina/torso-a');
   const banca = page.getByRole('article', { name: /Press de banca con barra/ });
@@ -119,8 +126,14 @@ test('progreso: resumen de la semana, gráficos y copiar para la revisión', asy
   await page.goto('/comidas');
   await page.getByRole('button', { name: /Agregar al desayuno/ }).click();
   await page.getByRole('dialog').getByRole('searchbox').fill('huevo duro');
-  await page.getByRole('dialog').getByRole('button', { name: /^Huevo duro/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: /^Agregar ·/ }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Huevo duro/ })
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Agregar ·/ })
+    .click();
   await page.getByRole('dialog').getByRole('button', { name: 'Listo' }).click();
   const resto = page.getByRole('region', { name: 'El resto del día' });
   await resto.getByLabel('Peso (kg)').fill('78');

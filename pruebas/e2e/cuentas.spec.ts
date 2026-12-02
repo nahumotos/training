@@ -178,10 +178,57 @@ test('el admin habilita secciones a una cuenta y le llegan al instante', async (
   await expect(nav.getByRole('link', { name: 'Comidas', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Progreso', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Plan (no habilitado)' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Comidas de hoy' })).toBeVisible();
-  await page.getByRole('button', { name: /Vaso de agua · 0 L/ }).click();
-  await expect(page.getByRole('button', { name: /Vaso de agua · 0,25 L/ })).toBeVisible();
+
+  // Con Comidas habilitado, primero pone sus propias metas: no hereda las de otra cuenta.
+  const comidasHoy = page.getByRole('region', { name: 'Comidas de hoy' });
+  await expect(comidasHoy).toContainText('Poné tus metas');
+  await expect(page.getByRole('button', { name: /Vaso de agua/ })).toHaveCount(0);
   await page.goto('/progreso');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cómo vas');
+  await expect(page.getByRole('heading', { name: 'Proteína por día' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Cargas por ejercicio' })).toBeVisible();
+  await accesible(page);
+
+  await page.goto('/');
+  await comidasHoy.getByRole('link', { name: 'Poner mis metas' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Primero, tus metas');
+  const metas = page.getByRole('form', { name: 'Tus metas diarias' });
+  const proteina = metas.getByRole('group', { name: 'Proteína (g por día)' });
+  await expect(proteina.getByLabel('Objetivo')).toHaveValue('');
+  await accesible(page);
+  await sinDesborde(page);
+  // Sin datos no se guarda.
+  await metas.getByRole('button', { name: 'Guardar metas' }).click();
+  await expect(metas.getByRole('alert').first()).toBeVisible();
+  await proteina.getByLabel('Objetivo').fill('110');
+  await proteina.getByLabel('Mínimo').fill('100');
+  await proteina.getByLabel('Máximo').fill('120');
+  const kcal = metas.getByRole('group', { name: 'Calorías (kcal por día)' });
+  await kcal.getByLabel('Mínimo').fill('1800');
+  await kcal.getByLabel('Máximo').fill('2000');
+  await metas.getByLabel('Agua (ml)').fill('2000');
+  await metas.getByRole('button', { name: 'Guardar metas' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Metas guardadas' })).toBeVisible();
+
+  // Ya puede cargar comidas, con sus metas (hidratos y grasas calculados).
+  await expect(page.getByRole('region', { name: 'Resumen del día' })).toContainText('0 de 110 g');
+  await page.goto('/ajustes');
+  const enAjustes = page.getByRole('form', { name: 'Tus metas diarias' });
+  await expect(enAjustes.getByRole('group', { name: 'Grasas (g por día, opcional)' }).getByLabel('Máximo')).toHaveValue('67');
+  await page.goto('/');
+  await page.getByRole('button', { name: /Vaso de agua · 0 L/ }).click();
+  await expect(page.getByRole('button', { name: /Vaso de agua · 0,25 L/ })).toBeVisible();
+  await expect(comidasHoy).toContainText('de 110 g');
+  await page.goto('/progreso');
+  await expect(page.getByRole('heading', { name: 'Proteína por día' })).toBeVisible();
+});
+
+test('Plan muestra la guía de la rutina, no un plan personal', async ({ page }) => {
+  await page.goto('/plan');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Torso / Pierna · 4 días');
+  await expect(page.getByRole('heading', { name: 'Tu semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cómo progresar' })).toBeVisible();
+  for (const t of ['Nutrición', 'Suplementos', 'Hábitos por etapas']) await expect(page.getByRole('heading', { name: t })).toHaveCount(0);
+  await expect(page.getByText(/Hábitos de la etapa/)).toHaveCount(0);
   await accesible(page);
 });

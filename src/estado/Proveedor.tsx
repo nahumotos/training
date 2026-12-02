@@ -49,12 +49,13 @@ export function useSesion(): ValorSesion {
 
 /**
  * Rutina de cada perfil. Los perfiles guardados antes del registro abierto no tienen el campo:
- * son las cuentas que ya usaban el plan Fase 1. Sin perfil guardado, depende del tipo de cuenta:
- * las anteriores y las de admin arrancan con el plan Fase 1; las nuevas eligen una.
+ * son las cuentas que ya usaban la rutina Fase 1. Sin perfil guardado, depende del tipo de cuenta:
+ * las anteriores y las de admin arrancan con la rutina Fase 1; las nuevas eligen una y ponen sus metas.
  */
 function conRutina(guardado: Perfil | null, acceso: Acceso): Perfil {
-  const porCuenta = acceso.admin || acceso.anterior ? 'fase1' : null;
-  if (!guardado) return { ...perfilInicial(), rutina: porCuenta };
+  const anterior = acceso.admin || acceso.anterior;
+  // Sin perfil guardado: las cuentas nuevas arrancan sin rutina y sin metas.
+  if (!guardado) return anterior ? { ...perfilInicial(), rutina: 'fase1' } : { ...perfilInicial(), rutina: null, objetivosPropios: false };
   return { ...guardado, rutina: guardado.rutina === undefined ? 'fase1' : guardado.rutina };
 }
 

@@ -192,30 +192,8 @@ export function valoresIniciales(ex: Ejercicio, ultima: UltimaVez | null, nota: 
   });
 }
 
-// ---------- Hábitos por etapa ----------
-
-export interface Etapa {
-  num: 1 | 2 | 3;
-  semanas: string;
-  habitos: string[];
-}
-
-export const ETAPAS: Etapa[] = [
-  { num: 1, semanas: '1–2', habitos: ['4 comidas con proteína', '4 entrenamientos', 'Caminata de 20 minutos'] },
-  { num: 2, semanas: '3–4', habitos: ['Levantarte a la misma hora los 7 días', '1 L de agua fuera del gimnasio', 'Pausas activas'] },
-  { num: 3, semanas: '5–8', habitos: ['Cardio 1–2 veces por semana', 'Dejar resuelta la comida del día siguiente', '7.000–8.000 pasos'] },
-];
-
-/** Semana del plan (1 = primera) o null antes del inicio. */
+/** Semana de la rutina (1 = primera) o null antes del inicio. */
 export function semanaDelPlan(hoy: string, inicio: string): number | null {
   const d = diferenciaDias(inicio, hoy);
   return d < 0 ? null : Math.floor(d / 7) + 1;
-}
-
-export function etapaActual(hoy: string, inicio: string): Etapa | null {
-  const sem = semanaDelPlan(hoy, inicio);
-  if (sem === null) return null;
-  if (sem <= 2) return ETAPAS[0]!;
-  if (sem <= 4) return ETAPAS[1]!;
-  return ETAPAS[2]!;
 }

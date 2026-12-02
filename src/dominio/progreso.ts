@@ -111,7 +111,10 @@ export function resumenSemana(lunes: string, dias: Dia[], sesiones: Sesion[], o:
     aguaProm: promedio(delaSemana.filter((d) => d.agua > 0).map((d) => d.agua)),
     pasosProm: promedio(delaSemana.map((d) => d.pasos).filter((p): p is number => p !== null && p > 0)),
     acostoProm: promedioHora(delaSemana.map((d) => d.acosto)),
-    levantoProm: promedioHora(delaSemana.map((d) => d.levanto), 0),
+    levantoProm: promedioHora(
+      delaSemana.map((d) => d.levanto),
+      0,
+    ),
     energiaProm: promedio(delaSemana.map((d) => d.energia).filter((e): e is number => e !== null)),
     ultimoPeso: ultimo('peso'),
     ultimaCintura: ultimo('cintura'),
@@ -126,17 +129,25 @@ export function resumenSemana(lunes: string, dias: Dia[], sesiones: Sesion[], o:
 }
 
 /** Texto del resumen semanal para pegar en el chat de coaching. */
-export function textoResumen(r: ResumenSemana, notaSemana: string, o: Objetivos): string {
+/** Texto de la revisión semanal. Sin Comidas, solo el entrenamiento (lo demás se carga ahí). */
+export function textoResumen(r: ResumenSemana, notaSemana: string, o: Objetivos, conComidas = true): string {
   const l: string[] = [];
   const n0 = (v: number | null, suf = '') => (v === null ? 'sin datos' : `${num(v)}${suf}`);
   l.push(`Resumen semanal · ${rotuloSemana(r.lunes)}`);
   l.push('');
   l.push('ENTRENAMIENTO');
-  l.push(`- Entrenamientos: ${r.entrenamientos.hechos} de ${r.entrenamientos.total}${r.entrenamientos.dias.length ? ` (${r.entrenamientos.dias.join(', ')})` : ''}`);
+  l.push(
+    `- Entrenamientos: ${r.entrenamientos.hechos} de ${r.entrenamientos.total}${r.entrenamientos.dias.length ? ` (${r.entrenamientos.dias.join(', ')})` : ''}`,
+  );
   if (r.entrenamientos.faltaron.length) l.push(`- Faltaron: ${r.entrenamientos.faltaron.join(', ')}`);
   l.push('- Mejor serie de los básicos:');
   for (const m of r.mejores) {
     l.push(`  - ${m.ex.n}: ${m.serie ? `${textoSerie(m.ex, m.serie)} (${fechaCorta(m.serie.fecha)})` : 'no se hizo'}`);
+  }
+  if (!conComidas) {
+    l.push('');
+    l.push(`QUÉ ME COSTÓ: ${notaSemana.trim() || 'sin completar'}`);
+    return l.join('\n');
   }
   l.push('');
   l.push('COMIDA');

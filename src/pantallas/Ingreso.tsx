@@ -37,7 +37,7 @@ export function Ingreso() {
         // Perfil nuevo sin rutina.
         void servicios
           .crearAlmacen(uid)
-          .guardarPerfil({ ...perfilInicial(), nombre: datos.nombre, inicioRutina: datos.hoy, rutina: null })
+          .guardarPerfil({ ...perfilInicial(), nombre: datos.nombre, inicioRutina: datos.hoy, rutina: null, objetivosPropios: false })
           .catch(() => undefined);
       } catch (err) {
         setError(err instanceof ErrorAuth ? err.message : 'No se pudo crear la cuenta. Probá de nuevo en un rato.');

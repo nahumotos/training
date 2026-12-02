@@ -1,6 +1,6 @@
 import type { Calentamiento, DiaRutina } from '../dominio/tipos';
 
-// Rutina Fase 1: torso/pierna, 4 días. Es la misma del plan acordado el 27/10/2026.
+// Rutina Fase 1: torso/pierna, 4 días (la del plan acordado el 27/10/2026; el plan escrito está en Obsidian, no en la app).
 // Un ejercicio que aparece en dos días usa el mismo id para compartir notas e historial.
 
 const LATERAL_TEC =

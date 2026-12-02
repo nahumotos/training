@@ -6,8 +6,9 @@ import { DIAS_HISTORIAL } from '../config';
 import { estadoKcal, llegaProteina, proximaComida, totalesDia } from '../dominio/comidas';
 import { capitalizar, fechaLarga, lunesDe, sumarDias } from '../dominio/fechas';
 import { litros, num } from '../dominio/formato';
+import { faltanMetas } from '../dominio/perfil';
 import { resumenSemana } from '../dominio/progreso';
-import { etapaActual, idSesion, queTocaHoy, semanaDelPlan, seriesHechas, totalSeries } from '../dominio/rutina';
+import { idSesion, queTocaHoy, semanaDelPlan, seriesHechas, totalSeries } from '../dominio/rutina';
 import type { Dia, Objetivos } from '../dominio/tipos';
 import { useDatos } from '../estado/Proveedor';
 import { SeccionBloqueada } from './SeccionBloqueada';
@@ -25,7 +26,8 @@ export function Hoy() {
   const lunes = lunesDe(hoy);
   const [semana] = useDias(lunes, sumarDias(lunes, 6));
   const [sesiones] = useSesiones(sumarDias(hoy, -DIAS_HISTORIAL));
-  const conComidas = puede('comidas');
+  // Lo de comidas (anillos, días con proteína, pasos) aparece con la sección habilitada y las metas puestas.
+  const conComidas = puede('comidas') && !faltanMetas(perfil);
 
   const toca = rutina ? queTocaHoy(hoy, perfil.inicioRutina, sesiones, rutina) : null;
   const sesionHoy = toca?.tipo === 'entreno' ? sesiones.find((s) => s.id === idSesion(hoy, toca.dia.id)) : undefined;
@@ -40,8 +42,6 @@ export function Hoy() {
       )
     : null;
   const seriesSemana = sesiones.filter((s) => s.fecha >= lunes && rutina?.dias.some((d) => d.id === s.dia)).reduce((a, s) => a + seriesHechas(s), 0);
-  const esPlanPersonal = rutina?.id === 'fase1';
-  const etapa = esPlanPersonal ? etapaActual(hoy, perfil.inicioRutina) : null;
   const numSemana = rutina ? semanaDelPlan(hoy, perfil.inicioRutina) : null;
   const saludo = perfil.nombre ? `Hola, ${perfil.nombre}` : capitalizar(fechaLarga(hoy));
 
@@ -56,11 +56,7 @@ export function Hoy() {
         <section className={`tarjeta ${estilos.heroe}`} aria-labelledby="hoy-entreno">
           <div className="fila-titulo">
             <h2 id="hoy-entreno">Entrenamiento</h2>
-            {numSemana && (
-              <span className="tenue">
-                Semana {numSemana} {esPlanPersonal ? 'del plan' : 'de tu rutina'}
-              </span>
-            )}
+            {numSemana && <span className="tenue">Semana {numSemana} de tu rutina</span>}
           </div>
           {rutina && toca ? (
             <>
@@ -87,7 +83,13 @@ export function Hoy() {
           )}
         </section>
 
-        {conComidas ? <ComidasDeHoy dia={dia} cargado={cargado} cambiar={cambiar} o={o} /> : <SeccionBloqueada seccion="comidas" compacta />}
+        {conComidas ? (
+          <ComidasDeHoy dia={dia} cargado={cargado} cambiar={cambiar} o={o} />
+        ) : puede('comidas') ? (
+          <PedirMetas />
+        ) : (
+          <SeccionBloqueada seccion="comidas" compacta />
+        )}
       </div>
 
       {rutina && resumen && (
@@ -134,22 +136,23 @@ export function Hoy() {
               </li>
             )}
           </ul>
-          {etapa && (
-            <div className={estilos.etapa}>
-              <span className="rotulo">
-                Hábitos de la etapa {etapa.num}, semanas {etapa.semanas}
-              </span>
-              <ul className="lista-reglas">
-                {etapa.habitos.map((h) => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ul>
-              <p className="ayuda">Pasás a la etapa siguiente cuando cumplís estos hábitos 5 de 7 días.</p>
-            </div>
-          )}
         </section>
       )}
     </div>
+  );
+}
+
+function PedirMetas() {
+  return (
+    <section className="tarjeta" aria-labelledby="hoy-comidas">
+      <div className="fila-titulo">
+        <h2 id="hoy-comidas">Comidas de hoy</h2>
+      </div>
+      <p>Poné tus metas de proteína y calorías para empezar a cargar comidas.</p>
+      <Link to="/comidas" className="boton primario">
+        Poner mis metas
+      </Link>
+    </section>
   );
 }
 

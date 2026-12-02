@@ -1,7 +1,10 @@
 import { aIso, deIso, esFechaIso } from './fechas';
 import type { Objetivos, Perfil } from './tipos';
 
-/** Objetivos del plan Fase 1 (recomposición en mantenimiento). */
+/**
+ * Objetivos de base de las cuentas anteriores al registro abierto que nunca guardaron los suyos.
+ * Las cuentas nuevas no los ven: ponen sus propias metas (ver faltanMetas).
+ */
 export const OBJETIVOS_INICIALES: Objetivos = {
   proteina: { obj: 130, min: 120, max: 140 },
   kcal: { min: 2300, max: 2500 },
@@ -12,6 +15,26 @@ export const OBJETIVOS_INICIALES: Objetivos = {
 };
 
 export const INICIO_RUTINA_INICIAL = '2026-11-09';
+
+/** Gramos de proteína desde los que una comida cuenta como «con proteína». */
+export const UMBRAL_COMIDA_INICIAL = 10;
+
+/** La cuenta todavía no puso sus metas (cuentas nuevas). Los perfiles anteriores, sin el campo, ya las tienen. */
+export function faltanMetas(p: Perfil): boolean {
+  return p.objetivosPropios === false;
+}
+
+/**
+ * Hidratos y grasas a partir de las calorías y la proteína, para quien no los completa:
+ * grasas entre el 25 y el 30 % de las calorías y los hidratos, lo que queda.
+ */
+export function macrosSugeridos(kcal: { min: number; max: number }, proteina: number): Pick<Objetivos, 'hidratos' | 'grasas'> {
+  const gMin = Math.round((kcal.min * 0.25) / 9);
+  const gMax = Math.round((kcal.max * 0.3) / 9);
+  const hMin = Math.max(0, Math.round((kcal.min - proteina * 4 - gMax * 9) / 4));
+  const hMax = Math.max(hMin, Math.round((kcal.max - proteina * 4 - gMin * 9) / 4));
+  return { hidratos: { min: hMin, max: hMax }, grasas: { min: gMin, max: gMax } };
+}
 
 export function perfilInicial(): Perfil {
   return {

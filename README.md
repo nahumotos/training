@@ -1,6 +1,6 @@
 # Libreta · Entrenamiento y comidas
 
-Sitio web personal (instalable en el teléfono como app) para seguir el plan de entrenamiento y comidas:
+Sitio web (instalable en el teléfono como app) para seguir la rutina de entrenamiento y las comidas:
 registrar cada serie en el gimnasio, cargar lo que se come, ver el progreso semanal y armar el resumen
 para la revisión con el coach. Funciona sin señal y sincroniza cuando vuelve la conexión.
 
@@ -16,12 +16,12 @@ Cualquiera puede crear su cuenta desde la página. Cada cuenta elige su propia r
 | Pantalla | Para qué sirve |
 | --- | --- |
 | **Ingreso** | Ingresar o crear una cuenta (nombre opcional, email y contraseña de 8 caracteres o más). Una cuenta nueva empieza eligiendo su rutina. |
-| **Hoy** | Qué entrenamiento toca (con el día comodín de cada rutina), proteína y calorías del día, próxima comida para cargar, vaso de agua con un toque y cómo viene la semana (entrenamientos, días con proteína, pasos, etapa de hábitos). Sin Comidas habilitado, muestra las series de la semana. |
+| **Hoy** | Qué entrenamiento toca (con el día comodín de cada rutina), proteína y calorías del día, próxima comida para cargar, vaso de agua con un toque y cómo viene la semana (entrenamientos, días con proteína, pasos). Sin Comidas habilitado, o sin metas puestas, muestra las series de la semana. |
 | **Rutina** | Elegir la rutina: se marca cuántos días por semana (2 a 6) y el objetivo (músculo, fuerza, ponerse en forma, glúteos y piernas) y se muestran las que encajan, entre 12 rutinas armadas (cuerpo completo, torso/pierna, empuje/tirón/pierna, glúteos, fuerza y acondicionamiento). Cada día tiene entrada en calor, animación de cada ejercicio (posición inicial y final), peso de trabajo y nota por ejercicio. Cada serie se marca al terminarla: queda guardada y arranca el descanso (con ±15 s, aviso sonoro y pantalla encendida). Propone el peso de la última vez y avisa cuándo subir (doble progresión). Historial por ejercicio. Se puede cambiar de rutina cuando se quiera; lo registrado queda guardado. |
 | **Comidas** | Diario por día con 5 comidas. Se carga desde una lista de ~50 alimentos argentinos (con buscador, categorías, recientes y «Mis alimentos»), a mano (calcula las calorías con los macros) o con **foto o texto analizados por IA** (cada foto es un plato distinto y se suman). Cantidades, quitar con «Deshacer», copiar lo de ayer. Además: agua, pasos, horarios de sueño, energía, peso, cintura, molestias y nota. |
 | **Progreso** | Semana por semana: indicadores, proteína y calorías por día, mejores series por ejercicio, peso y cintura, y el **resumen para la revisión** («Copiar resumen» para pegar en el chat de coaching). |
-| **Plan** | Con la rutina personal (Fase 1), el plan completo (estrategia, reglas de progresión, hombro, nutrición, movimiento, hábitos, suplementos y seguimiento). Con una rutina armada, su semana y las reglas para progresar. |
-| **Ajustes** | Nombre, rutina, inicio de la rutina, objetivos diarios (con validación), exportar e importar una copia de los datos, instrucciones para instalarla en el iPhone y cerrar sesión. |
+| **Plan** | La guía de la rutina elegida: su semana y las reglas para progresar. Es la misma para todas las cuentas (el plan personal de la Fase 1 está en Obsidian, no en la app). |
+| **Ajustes** | Nombre, rutina, inicio de la rutina, metas diarias (con validación; hidratos y grasas opcionales, se calculan con las calorías y la proteína), exportar e importar una copia de los datos, instrucciones para instalarla en el iPhone y cerrar sesión. |
 | **Administración** | Solo para administradores: las cuentas registradas (con buscador) y un interruptor por sección (Comidas, Progreso, Plan) para cada una. El cambio le llega a la persona al instante. |
 
 Las secciones no habilitadas siguen en la barra con un candado; al entrar muestran qué son y que las
@@ -79,7 +79,7 @@ admins/{uid}                         ← administradores (solo se crean desde la
 permitidos/{uid}                     ← cuentas anteriores al registro abierto: ven todo (solo desde la consola)
 accesos/{uid}                        ← { secciones: ['comidas', 'progreso', 'plan'] } (lo escribe un admin)
 cuentas/{uid}                        ← email, nombre, alta y último ingreso, para el panel de administración
-users/{uid}                          ← perfil: nombre, rutina elegida, inicio de la rutina, objetivos
+users/{uid}                          ← perfil: nombre, rutina elegida, inicio de la rutina, metas (objetivos y si ya las puso)
 users/{uid}/dias/{AAAA-MM-DD}        ← comidas, agua, pasos, sueño, energía, peso, cintura, molestias, nota
 users/{uid}/sesiones/{fecha_día}     ← series hechas de cada entrenamiento
 users/{uid}/notas/{ejercicio}        ← peso de trabajo y nota de cada ejercicio
@@ -191,6 +191,9 @@ creá `.env.local` (ver más abajo) y corré `npm run dev`.
 - **Administradores** (`admins/{uid}`) y **cuentas anteriores** (`permitidos/{uid}`) ven todo y no se
   pueden cambiar desde el panel: se manejan desde la consola de Firebase.
 - Una cuenta aparece en el panel cuando entra por primera vez a la versión con registro abierto.
+- **Metas**: cada cuenta pone las suyas (proteína, calorías, agua; hidratos y grasas si quiere). Una cuenta
+  nueva con Comidas habilitado las pone antes de empezar a cargar comidas; hasta entonces Hoy y Progreso
+  no muestran números de comida.
 - **Rutina**: cada cuenta elige la suya en Rutina. La rutina personal de la Fase 1 no aparece en la lista:
   la conservan las cuentas que ya la usaban y quien no elige otra siendo administrador o cuenta anterior.
 
@@ -251,8 +254,8 @@ Si la CSP bloquea al Worker porque usás un dominio propio en vez de `workers.de
 ## Pruebas
 
 ```bash
-npm run check                 # ESLint + TypeScript + 37 pruebas de lógica (Vitest)
-npm run test:e2e              # 79 pruebas de punta a punta (Playwright, Chromium; 1 es de teclado y solo corre en escritorio)
+npm run check                 # ESLint + TypeScript + 39 pruebas de lógica (Vitest)
+npm run test:e2e              # 81 pruebas de punta a punta (Playwright, Chromium; 1 es de teclado y solo corre en escritorio)
 cd ia-worker && npm run check # tipos + 27 pruebas del Worker + empaquetado de prueba de Wrangler
 ```
 
@@ -266,8 +269,8 @@ Firebase Hosting (incluida la CSP), en tamaño de teléfono y de escritorio, con
   notas, animaciones y entrada en calor;
 - comidas: lista, cantidades, quitar y deshacer, manual con validación, «Mis alimentos», IA por texto y
   por fotos (simulada), cancelar, copiar de ayer y el resto del día;
-- objetivos, inicio de la rutina, exportar e importar (incluidos archivos inválidos), progreso y copiar
-  el resumen;
+- metas (también las de una cuenta nueva, que arranca sin ninguna), inicio de la rutina, exportar e
+  importar (incluidos archivos inválidos), progreso y copiar el resumen;
 - ingreso y salida, y uso **sin señal** con el service worker;
 - cuentas: registro con sus validaciones, elección de rutina por días y objetivo, cambio de rutina con
   confirmación, registrar una serie en una rutina armada, secciones con candado (también entrando por la

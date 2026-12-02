@@ -9,6 +9,7 @@ import { mejoresSeries, resumenSemana, serieSemana, textoResumen, textoSerie } f
 import { etiquetaUnidad } from '../../dominio/rutina';
 import type { Ejercicio, Objetivos, Rutina } from '../../dominio/tipos';
 import { useAvisos } from '../../estado/Avisos';
+import { faltanMetas } from '../../dominio/perfil';
 import { useDatos } from '../../estado/Proveedor';
 import { useDias, useHoy, useNotaSemana, useSesiones, useTitulo } from '../../estado/hooks';
 import estilos from './Progreso.module.css';
@@ -28,8 +29,10 @@ const SIN_RUTINA: Rutina = { id: '', nombre: '', frecuencia: 0, objetivos: [], n
 export default function Progreso() {
   useTitulo('Progreso');
   const hoy = useHoy();
-  const { perfil, rutina } = useDatos();
+  const { perfil, rutina, puede } = useDatos();
   const o = perfil.objetivos;
+  // Comida, pasos, sueño, peso y cintura se cargan en Comidas: sin esa sección (o sin metas) no se muestran.
+  const conComidas = puede('comidas') && !faltanMetas(perfil);
   const [lunes, setLunes] = useState(() => lunesDe(hoy));
   const [dias] = useDias(sumarDias(hoy, -DIAS_HISTORIAL), hoy);
   const [sesiones] = useSesiones(sumarDias(hoy, -DIAS_HISTORIAL));
@@ -77,117 +80,123 @@ export default function Progreso() {
               {r.entrenamientos.hechos} <span>de {r.entrenamientos.total}</span>
             </dd>
           </div>
-          <div>
-            <Anillos tam={34} grosor={5} anillos={[{ tono: 'proteina', valor: r.diasConProteina, objetivo: Math.max(r.diasCargados, 1) }]} />
-            <dt>Días con proteína</dt>
-            <dd className="num">
-              {r.diasConProteina} <span>de {r.diasCargados} cargados</span>
-            </dd>
-          </div>
-          <div>
-            <Anillos tam={34} grosor={5} anillos={[{ tono: 'proteina', valor: r.diasCuatroComidas, objetivo: Math.max(r.diasCargados, 1) }]} />
-            <dt>4 comidas con proteína</dt>
-            <dd className="num">
-              {r.diasCuatroComidas} <span>días</span>
-            </dd>
-          </div>
-          <div>
-            <Anillos
-              tam={34}
-              grosor={5}
-              anillos={[
-                { tono: 'proteina', valor: r.proteinaProm ?? 0, objetivo: o.proteina.obj, ok: r.proteinaProm !== null && r.proteinaProm >= o.proteina.min },
-              ]}
-            />
-            <dt>Proteína promedio</dt>
-            <dd className="num">
-              {r.proteinaProm === null ? (
-                '—'
-              ) : (
-                <>
-                  {num(r.proteinaProm)} <span>g</span>
-                </>
-              )}
-            </dd>
-          </div>
-          <div>
-            <Anillos tam={34} grosor={5} anillos={[{ tono: 'kcal', valor: r.kcalProm ?? 0, objetivo: o.kcal.min }]} />
-            <dt>Calorías promedio</dt>
-            <dd className="num">{r.kcalProm === null ? '—' : num(r.kcalProm)}</dd>
-          </div>
-          <div data-tono="azul">
-            <Icono nombre="pasos" tam={20} />
-            <dt>Pasos promedio</dt>
-            <dd className="num">{r.pasosProm === null ? '—' : num(r.pasosProm)}</dd>
-          </div>
-          <div data-tono="azul">
-            <Icono nombre="luna" tam={20} />
-            <dt>Sueño</dt>
-            <dd className="num">
-              {r.acostoProm && r.levantoProm ? (
-                <>
-                  {r.acostoProm} <span>a</span> {r.levantoProm}
-                </>
-              ) : (
-                '—'
-              )}
-            </dd>
-          </div>
-          <div>
-            <Anillos
-              tam={34}
-              grosor={5}
-              anillos={[{ tono: 'agua', valor: r.aguaProm ?? 0, objetivo: o.agua, ok: r.aguaProm !== null && r.aguaProm >= o.agua }]}
-            />
-            <dt>Agua promedio</dt>
-            <dd className="num">{r.aguaProm === null ? '—' : litros(r.aguaProm)}</dd>
-          </div>
+          {conComidas && (
+            <>
+              <div>
+                <Anillos tam={34} grosor={5} anillos={[{ tono: 'proteina', valor: r.diasConProteina, objetivo: Math.max(r.diasCargados, 1) }]} />
+                <dt>Días con proteína</dt>
+                <dd className="num">
+                  {r.diasConProteina} <span>de {r.diasCargados} cargados</span>
+                </dd>
+              </div>
+              <div>
+                <Anillos tam={34} grosor={5} anillos={[{ tono: 'proteina', valor: r.diasCuatroComidas, objetivo: Math.max(r.diasCargados, 1) }]} />
+                <dt>4 comidas con proteína</dt>
+                <dd className="num">
+                  {r.diasCuatroComidas} <span>días</span>
+                </dd>
+              </div>
+              <div>
+                <Anillos
+                  tam={34}
+                  grosor={5}
+                  anillos={[
+                    { tono: 'proteina', valor: r.proteinaProm ?? 0, objetivo: o.proteina.obj, ok: r.proteinaProm !== null && r.proteinaProm >= o.proteina.min },
+                  ]}
+                />
+                <dt>Proteína promedio</dt>
+                <dd className="num">
+                  {r.proteinaProm === null ? (
+                    '—'
+                  ) : (
+                    <>
+                      {num(r.proteinaProm)} <span>g</span>
+                    </>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <Anillos tam={34} grosor={5} anillos={[{ tono: 'kcal', valor: r.kcalProm ?? 0, objetivo: o.kcal.min }]} />
+                <dt>Calorías promedio</dt>
+                <dd className="num">{r.kcalProm === null ? '—' : num(r.kcalProm)}</dd>
+              </div>
+              <div data-tono="azul">
+                <Icono nombre="pasos" tam={20} />
+                <dt>Pasos promedio</dt>
+                <dd className="num">{r.pasosProm === null ? '—' : num(r.pasosProm)}</dd>
+              </div>
+              <div data-tono="azul">
+                <Icono nombre="luna" tam={20} />
+                <dt>Sueño</dt>
+                <dd className="num">
+                  {r.acostoProm && r.levantoProm ? (
+                    <>
+                      {r.acostoProm} <span>a</span> {r.levantoProm}
+                    </>
+                  ) : (
+                    '—'
+                  )}
+                </dd>
+              </div>
+              <div>
+                <Anillos
+                  tam={34}
+                  grosor={5}
+                  anillos={[{ tono: 'agua', valor: r.aguaProm ?? 0, objetivo: o.agua, ok: r.aguaProm !== null && r.aguaProm >= o.agua }]}
+                />
+                <dt>Agua promedio</dt>
+                <dd className="num">{r.aguaProm === null ? '—' : litros(r.aguaProm)}</dd>
+              </div>
+            </>
+          )}
         </dl>
         {r.entrenamientos.faltaron.length > 0 && <p className="tenue">Faltaron: {r.entrenamientos.faltaron.join(', ')}.</p>}
       </section>
 
-      <div className="columnas">
-        <section className="tarjeta" aria-labelledby="graf-proteina">
-          <div className="fila-titulo">
-            <h2 id="graf-proteina">Proteína por día</h2>
-            <span className="tenue">Objetivo {o.proteina.obj} g</span>
-          </div>
-          <GraficoBarras
-            barras={serie.map((s) => ({
-              clave: s.fecha,
-              etiqueta: `${INICIALES[deIso(s.fecha).getDay()]} ${deIso(s.fecha).getDate()}`,
-              valor: s.p,
-              destacada: s.fecha === hoy,
-            }))}
-            objetivo={{ valor: o.proteina.obj, texto: `${o.proteina.obj} g` }}
-            minimoOk={o.proteina.min}
-            descripcion={`Proteína por día de la ${rotuloSemana(lunes).toLowerCase()}`}
-            formato={(v) => num(v)}
-          />
-        </section>
+      {conComidas && (
+        <div className="columnas">
+          <section className="tarjeta" aria-labelledby="graf-proteina">
+            <div className="fila-titulo">
+              <h2 id="graf-proteina">Proteína por día</h2>
+              <span className="tenue">Objetivo {o.proteina.obj} g</span>
+            </div>
+            <GraficoBarras
+              barras={serie.map((s) => ({
+                clave: s.fecha,
+                etiqueta: `${INICIALES[deIso(s.fecha).getDay()]} ${deIso(s.fecha).getDate()}`,
+                valor: s.p,
+                destacada: s.fecha === hoy,
+              }))}
+              objetivo={{ valor: o.proteina.obj, texto: `${o.proteina.obj} g` }}
+              minimoOk={o.proteina.min}
+              descripcion={`Proteína por día de la ${rotuloSemana(lunes).toLowerCase()}`}
+              formato={(v) => num(v)}
+            />
+          </section>
 
-        <section className="tarjeta" aria-labelledby="graf-kcal">
-          <div className="fila-titulo">
-            <h2 id="graf-kcal">Calorías por día</h2>
-            <span className="tenue">
-              Rango {num(o.kcal.min)}–{num(o.kcal.max)}
-            </span>
-          </div>
-          <GraficoBarras
-            barras={serie.map((s) => ({
-              clave: s.fecha,
-              etiqueta: `${INICIALES[deIso(s.fecha).getDay()]} ${deIso(s.fecha).getDate()}`,
-              valor: s.k,
-              destacada: s.fecha === hoy,
-            }))}
-            objetivo={{ valor: Math.round((o.kcal.min + o.kcal.max) / 2), texto: num(Math.round((o.kcal.min + o.kcal.max) / 2)) }}
-            minimoOk={Number.POSITIVE_INFINITY}
-            descripcion={`Calorías por día de la ${rotuloSemana(lunes).toLowerCase()}`}
-            formato={(v) => num(v)}
-            color="kcal"
-          />
-        </section>
-      </div>
+          <section className="tarjeta" aria-labelledby="graf-kcal">
+            <div className="fila-titulo">
+              <h2 id="graf-kcal">Calorías por día</h2>
+              <span className="tenue">
+                Rango {num(o.kcal.min)}–{num(o.kcal.max)}
+              </span>
+            </div>
+            <GraficoBarras
+              barras={serie.map((s) => ({
+                clave: s.fecha,
+                etiqueta: `${INICIALES[deIso(s.fecha).getDay()]} ${deIso(s.fecha).getDate()}`,
+                valor: s.k,
+                destacada: s.fecha === hoy,
+              }))}
+              objetivo={{ valor: Math.round((o.kcal.min + o.kcal.max) / 2), texto: num(Math.round((o.kcal.min + o.kcal.max) / 2)) }}
+              minimoOk={Number.POSITIVE_INFINITY}
+              descripcion={`Calorías por día de la ${rotuloSemana(lunes).toLowerCase()}`}
+              formato={(v) => num(v)}
+              color="kcal"
+            />
+          </section>
+        </div>
+      )}
 
       <div className="columnas">
         <section className="tarjeta" aria-labelledby="graf-cargas">
@@ -218,32 +227,34 @@ export default function Progreso() {
           )}
         </section>
 
-        <section className="tarjeta" aria-labelledby="graf-medidas">
-          <div className="fila-titulo">
-            <h2 id="graf-medidas">Peso y cintura</h2>
-            <span className="tenue">Se cargan en Comidas → El resto del día</span>
-          </div>
-          <h3 className="rotulo">Peso</h3>
-          {pesos.length ? (
-            <GraficoLinea puntos={pesos} descripcion={`Peso: último ${num(pesos.at(-1)!.y, 1)} kg`} formato={(v) => `${num(v, 1)} kg`} unidad="Peso (kg)" />
-          ) : (
-            <p className="tenue">Sin mediciones todavía.</p>
-          )}
-          <h3 className="rotulo">Cintura</h3>
-          {cinturas.length ? (
-            <GraficoLinea
-              puntos={cinturas}
-              descripcion={`Cintura: última ${num(cinturas.at(-1)!.y, 1)} cm`}
-              formato={(v) => `${num(v, 1)} cm`}
-              unidad="Cintura (cm)"
-            />
-          ) : (
-            <p className="tenue">Sin mediciones todavía. Medila cada 2 semanas a la altura del ombligo, en ayunas.</p>
-          )}
-        </section>
+        {conComidas && (
+          <section className="tarjeta" aria-labelledby="graf-medidas">
+            <div className="fila-titulo">
+              <h2 id="graf-medidas">Peso y cintura</h2>
+              <span className="tenue">Se cargan en Comidas → El resto del día</span>
+            </div>
+            <h3 className="rotulo">Peso</h3>
+            {pesos.length ? (
+              <GraficoLinea puntos={pesos} descripcion={`Peso: último ${num(pesos.at(-1)!.y, 1)} kg`} formato={(v) => `${num(v, 1)} kg`} unidad="Peso (kg)" />
+            ) : (
+              <p className="tenue">Sin mediciones todavía.</p>
+            )}
+            <h3 className="rotulo">Cintura</h3>
+            {cinturas.length ? (
+              <GraficoLinea
+                puntos={cinturas}
+                descripcion={`Cintura: última ${num(cinturas.at(-1)!.y, 1)} cm`}
+                formato={(v) => `${num(v, 1)} cm`}
+                unidad="Cintura (cm)"
+              />
+            ) : (
+              <p className="tenue">Sin mediciones todavía. Medila cada 2 semanas a la altura del ombligo, en ayunas.</p>
+            )}
+          </section>
+        )}
       </div>
 
-      <ResumenRevision key={lunes} lunes={lunes} resumen={r} objetivos={o} />
+      <ResumenRevision key={lunes} lunes={lunes} resumen={r} objetivos={o} conComidas={conComidas} />
     </div>
   );
 }
@@ -252,7 +263,17 @@ export default function Progreso() {
  * Resumen semanal para pegar en el chat de coaching. Se monta de nuevo con cada
  * semana (key), así el borrador de una semana nunca se guarda en otra.
  */
-function ResumenRevision({ lunes, resumen, objetivos }: { lunes: string; resumen: ReturnType<typeof resumenSemana>; objetivos: Objetivos }) {
+function ResumenRevision({
+  lunes,
+  resumen,
+  objetivos,
+  conComidas,
+}: {
+  lunes: string;
+  resumen: ReturnType<typeof resumenSemana>;
+  objetivos: Objetivos;
+  conComidas: boolean;
+}) {
   const [notaSemana, cargada] = useNotaSemana(lunes);
   if (!cargada) {
     return (
@@ -262,7 +283,7 @@ function ResumenRevision({ lunes, resumen, objetivos }: { lunes: string; resumen
       </section>
     );
   }
-  return <ResumenEditable lunes={lunes} guardada={notaSemana?.nota ?? ''} resumen={resumen} objetivos={objetivos} />;
+  return <ResumenEditable lunes={lunes} guardada={notaSemana?.nota ?? ''} resumen={resumen} objetivos={objetivos} conComidas={conComidas} />;
 }
 
 function ResumenEditable({
@@ -270,11 +291,13 @@ function ResumenEditable({
   guardada,
   resumen,
   objetivos,
+  conComidas,
 }: {
   lunes: string;
   guardada: string;
   resumen: ReturnType<typeof resumenSemana>;
   objetivos: Objetivos;
+  conComidas: boolean;
 }) {
   const { almacen } = useDatos();
   const { avisar } = useAvisos();
@@ -297,7 +320,7 @@ function ResumenEditable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [borrador]);
 
-  const texto = textoResumen(resumen, borrador, objetivos);
+  const texto = textoResumen(resumen, borrador, objetivos, conComidas);
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(texto);

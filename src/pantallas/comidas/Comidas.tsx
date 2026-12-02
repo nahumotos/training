@@ -3,11 +3,13 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { Icono } from '../../componentes/Icono';
 import { esComidaId, IDS_COMIDA, nuevoId, recientes, totalesDia } from '../../dominio/comidas';
 import { capitalizar, esFechaIso, fechaLarga, sumarDias } from '../../dominio/fechas';
+import { faltanMetas } from '../../dominio/perfil';
 import type { ComidaId, ItemComida } from '../../dominio/tipos';
 import { useAvisos } from '../../estado/Avisos';
 import { useDatos } from '../../estado/Proveedor';
 import { useDias, useHoy, useTitulo } from '../../estado/hooks';
 import { Cargando } from '../../app/Estados';
+import { MetasForm } from '../Metas';
 import { PanelAgregar } from './PanelAgregar';
 import { RestoDelDia } from './RestoDelDia';
 import { ResumenDia } from './ResumenDia';
@@ -19,8 +21,26 @@ import estilos from './Comidas.module.css';
 export function Comidas() {
   const hoy = useHoy();
   const { fecha: param } = useParams();
+  const { perfil, perfilCargado } = useDatos();
   if (param !== undefined && (!esFechaIso(param) || param > hoy)) return <Navigate to="/comidas" replace />;
+  // Una cuenta nueva pone sus metas antes de empezar a cargar comidas.
+  if (faltanMetas(perfil)) return perfilCargado ? <PedirMetas /> : <Cargando />;
   return <DiarioDia fecha={param ?? hoy} hoy={hoy} />;
+}
+
+function PedirMetas() {
+  useTitulo('Tus metas');
+  const { perfil, almacen } = useDatos();
+  return (
+    <div className="pila pantalla">
+      <header className="cabecera">
+        <p className="ceja">Comidas</p>
+        <h1>Primero, tus metas</h1>
+        <p className="sub">Poné cuánta proteína y cuántas calorías querés comer por día. Después cargás tus comidas y ves cuánto te falta.</p>
+      </header>
+      <MetasForm perfil={perfil} alGuardar={(p) => void almacen.guardarPerfil(p).catch(() => undefined)} />
+    </div>
+  );
 }
 
 function DiarioDia({ fecha, hoy }: { fecha: string; hoy: string }) {
@@ -140,7 +160,9 @@ function DiarioDia({ fecha, hoy }: { fecha: string; hoy: string }) {
             <div className={estilos.ordSemana}>
               <SemanaProteina fecha={fecha} dias={[...anteriores, dia]} objetivos={o} />
             </div>
-            <p className={`${estilos.pie} ${estilos.ordPie}`}>Los valores son aproximados. Si un envase dice otra cosa, cargalo en Manual con los datos de la etiqueta.</p>
+            <p className={`${estilos.pie} ${estilos.ordPie}`}>
+              Los valores son aproximados. Si un envase dice otra cosa, cargalo en Manual con los datos de la etiqueta.
+            </p>
           </div>
         </div>
       ) : (

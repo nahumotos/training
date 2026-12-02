@@ -5,19 +5,7 @@
 import { diaVacio, IDS_COMIDA, nuevoId } from './comidas';
 import { esFechaIso, minutosDeHora } from './fechas';
 import { OBJETIVOS_INICIALES, perfilInicial, validarObjetivos } from './perfil';
-import type {
-  AlimentoPropio,
-  Dia,
-  Exportacion,
-  ItemComida,
-  NotaEjercicio,
-  NotaSemana,
-  Objetivos,
-  OrigenItem,
-  Perfil,
-  SerieHecha,
-  Sesion,
-} from './tipos';
+import type { AlimentoPropio, Dia, Exportacion, ItemComida, NotaEjercicio, NotaSemana, Objetivos, OrigenItem, Perfil, SerieHecha, Sesion } from './tipos';
 
 type Crudo = Record<string, unknown>;
 
@@ -80,7 +68,10 @@ export function sanearDia(fecha: string, v: unknown): Dia {
   const comidas = esObjeto(v.comidas) ? v.comidas : {};
   for (const id of IDS_COMIDA) {
     const lista = Array.isArray(comidas[id]) ? (comidas[id] as unknown[]) : [];
-    d.comidas[id] = lista.map(sanearItem).filter((x): x is ItemComida => x !== null).slice(0, 60);
+    d.comidas[id] = lista
+      .map(sanearItem)
+      .filter((x): x is ItemComida => x !== null)
+      .slice(0, 60);
   }
   d.agua = numero(v.agua, ...LIMITES.agua) ?? 0;
   d.pasos = numero(v.pasos, ...LIMITES.pasos);
@@ -170,7 +161,7 @@ function sanearObjetivos(v: unknown): Objetivos {
     agua: numero(v.agua, 0, 10000) ?? base.agua,
     umbralComida: numero(v.umbralComida, 0, 100) ?? base.umbralComida,
   };
-  // Si lo guardado es incoherente, se vuelve a los objetivos del plan.
+  // Si lo guardado es incoherente, se vuelve a los objetivos de base.
   return validarObjetivos(o).length ? base : o;
 }
 
@@ -182,6 +173,7 @@ export function sanearPerfil(v: unknown): Perfil {
   p.objetivos = sanearObjetivos(v.objetivos);
   // Sin el campo, queda sin definir: perfiles anteriores a las rutinas para elegir.
   if ('rutina' in v) p.rutina = typeof v.rutina === 'string' && /^[a-z0-9-]{1,30}$/.test(v.rutina) ? v.rutina : null;
+  if (typeof v.objetivosPropios === 'boolean') p.objetivosPropios = v.objetivosPropios;
   return p;
 }
 

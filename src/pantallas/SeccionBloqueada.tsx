@@ -9,7 +9,7 @@ const QUE_ES: Record<Seccion, string> = {
   rutina: 'Tu rutina de entrenamiento.',
   comidas: 'El registro de comidas con proteína y calorías, el agua y el resto del día.',
   progreso: 'El resumen de cada semana, los gráficos y las cargas de cada ejercicio.',
-  plan: 'La guía del plan: estrategia, semana tipo y reglas.',
+  plan: 'La guía de tu rutina: cómo se organiza la semana y cómo progresar.',
 };
 
 /** Lo que ve una cuenta en una sección que el admin todavía no le habilitó. */

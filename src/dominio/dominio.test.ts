@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { diaVacio, estadoKcal, macrosDe, proporciones, proximaComida, recientes, totalesDia } from './comidas';
 import { diferenciaDias, esFechaIso, fechaLarga, lunesDe, rotuloSemana, sumarDias } from './fechas';
 import { leerNumero, num, reloj } from './formato';
-import { OBJETIVOS_INICIALES, validarObjetivos, validarPerfil } from './perfil';
+import { faltanMetas, macrosSugeridos, OBJETIVOS_INICIALES, perfilInicial, validarObjetivos, validarPerfil } from './perfil';
 import { mejoresSeries, promedioHora, resumenSemana, textoResumen, textoSerie } from './progreso';
 import { PLANTILLAS, RUTINA_PERSONAL, RUTINAS, textoDescanso } from '../datos/plantillas';
 import { EJERCICIOS } from '../datos/ejercicios';
 import { puede, sanearSecciones } from './acceso';
 import {
   diasHechosEnSemana,
-  etapaActual,
   listaDias,
   queTocaHoy,
   sugerencia,
@@ -134,7 +133,7 @@ describe('perfil', () => {
 });
 
 describe('objetivos', () => {
-  it('acepta los del plan y rechaza rangos incoherentes', () => {
+  it('acepta los de base y rechaza rangos incoherentes', () => {
     expect(validarObjetivos(O)).toEqual([]);
     const mal = structuredClone(O);
     mal.proteina.obj = 200;
@@ -142,6 +141,26 @@ describe('objetivos', () => {
     const errores = validarObjetivos(mal).map((e) => e.campo);
     expect(errores).toContain('proteina.rango');
     expect(errores).toContain('kcal');
+  });
+
+  it('las cuentas nuevas arrancan sin metas; los perfiles anteriores ya las tienen', () => {
+    expect(faltanMetas({ ...perfilInicial(), objetivosPropios: false })).toBe(true);
+    expect(faltanMetas({ ...perfilInicial(), objetivosPropios: true })).toBe(false);
+    expect(faltanMetas(perfilInicial())).toBe(false);
+    expect(sanearPerfil({ nombre: 'Ana', objetivosPropios: false }).objetivosPropios).toBe(false);
+    expect(sanearPerfil({ nombre: 'Ana', objetivosPropios: 'no' }).objetivosPropios).toBeUndefined();
+    expect('objetivosPropios' in sanearPerfil({ nombre: 'Nahu' })).toBe(false);
+  });
+
+  it('calcula hidratos y grasas a partir de las calorías y la proteína', () => {
+    const m = macrosSugeridos({ min: 2300, max: 2500 }, 130);
+    expect(m.grasas).toEqual({ min: 64, max: 83 });
+    expect(m.hidratos).toEqual({ min: 258, max: 351 });
+    // Lo calculado siempre pasa la validación junto con las calorías y la proteína.
+    const o = { ...O, kcal: { min: 1600, max: 1800 }, proteina: { obj: 110, min: 100, max: 120 }, ...macrosSugeridos({ min: 1600, max: 1800 }, 110) };
+    expect(validarObjetivos(o)).toEqual([]);
+    // Con poca energía y mucha proteína, los hidratos no quedan negativos.
+    expect(macrosSugeridos({ min: 900, max: 1000 }, 300).hidratos.min).toBe(0);
   });
 });
 
@@ -170,14 +189,24 @@ describe('saneo', () => {
   });
 
   it('sanea sesiones y conserva las series pendientes como null', () => {
-    const s = sanearSesion('2026-11-09_torso-a', { dia: 'torso-a', fecha: '2026-11-09', inicio: 'x', ejercicios: { 'press-banca': [{ peso: 5, reps: 10 }, null, { reps: 'x' }] } });
+    const s = sanearSesion('2026-11-09_torso-a', {
+      dia: 'torso-a',
+      fecha: '2026-11-09',
+      inicio: 'x',
+      ejercicios: { 'press-banca': [{ peso: 5, reps: 10 }, null, { reps: 'x' }] },
+    });
     expect(s?.ejercicios['press-banca']).toEqual([{ peso: 5, reps: 10, t: '' }, null, null]);
   });
 
   it('rechaza archivos que no son exportaciones', () => {
     expect(() => sanearExportacion({ hola: 1 })).toThrow(ErrorImportacion);
     expect(() => sanearExportacion({ formato: 'libreta', version: 2 })).toThrow(ErrorImportacion);
-    const e = sanearExportacion({ formato: 'libreta', version: 1, dias: [{ fecha: '2026-10-28', agua: 500 }, { fecha: 'mal' }], alimentos: [{ id: 'a', n: 'Panqueques', p: 4.6, k: 80 }] });
+    const e = sanearExportacion({
+      formato: 'libreta',
+      version: 1,
+      dias: [{ fecha: '2026-10-28', agua: 500 }, { fecha: 'mal' }],
+      alimentos: [{ id: 'a', n: 'Panqueques', p: 4.6, k: 80 }],
+    });
     expect(e.dias).toHaveLength(1);
     expect(e.alimentos[0]?.n).toBe('Panqueques');
     expect(e.perfil).toBeNull();
@@ -231,13 +260,6 @@ describe('rutina', () => {
     expect(valoresIniciales(banca, null, undefined)[0]).toEqual({ peso: null, repsPrevias: null });
     expect(valoresIniciales(banca, null, { peso: 7.5, nota: '', actualizado: '' })[0]?.peso).toBe(7.5);
   });
-
-  it('ubica la etapa de hábitos por semana del plan', () => {
-    expect(etapaActual('2026-11-08', '2026-11-09')).toBeNull();
-    expect(etapaActual('2026-11-22', '2026-11-09')?.num).toBe(1);
-    expect(etapaActual('2026-11-23', '2026-11-09')?.num).toBe(2);
-    expect(etapaActual('2026-12-07', '2026-11-09')?.num).toBe(3);
-  });
 });
 
 describe('progreso', () => {
@@ -249,7 +271,13 @@ describe('progreso', () => {
 
   it('elige la mejor serie por peso y después por repeticiones', () => {
     const s = [
-      sesion('2026-11-09', 'torso-a', { 'press-banca': [{ peso: 5, reps: 10, t: '' }, { peso: 7.5, reps: 8, t: '' }, { peso: 7.5, reps: 9, t: '' }] }),
+      sesion('2026-11-09', 'torso-a', {
+        'press-banca': [
+          { peso: 5, reps: 10, t: '' },
+          { peso: 7.5, reps: 8, t: '' },
+          { peso: 7.5, reps: 9, t: '' },
+        ],
+      }),
     ];
     expect(mejoresSeries('press-banca', s)).toEqual([{ fecha: '2026-11-09', peso: 7.5, reps: 9 }]);
     expect(textoSerie({ unidad: 'lado-barra' }, { peso: 7.5, reps: 9 })).toBe('7,5 kg por lado × 9 (total 35 kg)');
@@ -289,6 +317,15 @@ describe('progreso', () => {
     expect(texto).toContain('QUÉ ME COSTÓ: sin completar');
     expect(texto).not.toMatch(/sin datos de proteína/);
   });
+
+  it('sin Comidas, el resumen es solo del entrenamiento', () => {
+    const r = resumenSemana('2026-11-09', [], [], O, '2026-11-12', R);
+    const texto = textoResumen(r, 'Poco tiempo', O, false);
+    expect(texto).toContain('ENTRENAMIENTO');
+    expect(texto).not.toContain('COMIDA');
+    expect(texto).not.toContain('Pasos');
+    expect(texto).toContain('QUÉ ME COSTÓ: Poco tiempo');
+  });
 });
 
 describe('rutinas armadas', () => {
@@ -317,8 +354,16 @@ describe('rutinas armadas', () => {
   });
 
   it('hay rutinas para cada objetivo y para cada cantidad de días', () => {
-    for (const o of ['musculo', 'fuerza', 'forma', 'gluteos'] as const) expect(PLANTILLAS.some((p) => p.objetivos.includes(o)), o).toBe(true);
-    for (const n of [2, 3, 4, 5, 6]) expect(PLANTILLAS.some((p) => p.frecuencia === n), String(n)).toBe(true);
+    for (const o of ['musculo', 'fuerza', 'forma', 'gluteos'] as const)
+      expect(
+        PLANTILLAS.some((p) => p.objetivos.includes(o)),
+        o,
+      ).toBe(true);
+    for (const n of [2, 3, 4, 5, 6])
+      expect(
+        PLANTILLAS.some((p) => p.frecuencia === n),
+        String(n),
+      ).toBe(true);
   });
 
   it('sugiere por días y objetivo, o la más parecida si no hay', () => {

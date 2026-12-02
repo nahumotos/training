@@ -99,11 +99,6 @@ function RutinaActual({ rutina }: { rutina: TipoRutina }) {
               : 'seguís la semana siguiente en orden, sin duplicar días.'}
           </li>
         </ul>
-        {puede('plan') && rutina.id === 'fase1' && (
-          <Link to="/plan#reglas" className="enlace">
-            Ver todas las reglas del plan
-          </Link>
-        )}
       </details>
     </div>
   );

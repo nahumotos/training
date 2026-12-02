@@ -4,43 +4,15 @@ import { Cargando } from '../app/Estados';
 import { Icono } from '../componentes/Icono';
 import { NOMBRE_APP, VERSION } from '../config';
 import { fechaLarga, hoyIso } from '../dominio/fechas';
-import { leerNumero } from '../dominio/formato';
-import { INICIO_MINIMO, inicioMaximo, LARGO_NOMBRE, OBJETIVOS_INICIALES, validarObjetivos, validarPerfil, type ErrorValidacion } from '../dominio/perfil';
+import { INICIO_MINIMO, inicioMaximo, LARGO_NOMBRE, validarPerfil, type ErrorValidacion } from '../dominio/perfil';
 import { ErrorImportacion, sanearExportacion } from '../dominio/saneo';
-import type { Exportacion, Objetivos, Perfil } from '../dominio/tipos';
+import type { Exportacion, Perfil } from '../dominio/tipos';
 import { useAvisos } from '../estado/Avisos';
 import { useDatos, useSesion } from '../estado/Proveedor';
 import { useHoy, useTitulo } from '../estado/hooks';
 import { elegirTema, useTema, type PreferenciaTema } from '../estado/tema';
+import { MetasForm } from './Metas';
 import estilos from './Ajustes.module.css';
-
-type FormObjetivos = Record<'pObj' | 'pMin' | 'pMax' | 'kMin' | 'kMax' | 'cMin' | 'cMax' | 'gMin' | 'gMax' | 'agua' | 'umbral', string>;
-
-const aForm = (o: Objetivos): FormObjetivos => ({
-  pObj: String(o.proteina.obj),
-  pMin: String(o.proteina.min),
-  pMax: String(o.proteina.max),
-  kMin: String(o.kcal.min),
-  kMax: String(o.kcal.max),
-  cMin: String(o.hidratos.min),
-  cMax: String(o.hidratos.max),
-  gMin: String(o.grasas.min),
-  gMax: String(o.grasas.max),
-  agua: String(o.agua),
-  umbral: String(o.umbralComida),
-});
-
-const deForm = (f: FormObjetivos): Objetivos => {
-  const n = (s: string) => leerNumero(s) ?? Number.NaN;
-  return {
-    proteina: { obj: n(f.pObj), min: n(f.pMin), max: n(f.pMax) },
-    kcal: { min: n(f.kMin), max: n(f.kMax) },
-    hidratos: { min: n(f.cMin), max: n(f.cMax) },
-    grasas: { min: n(f.gMin), max: n(f.gMax) },
-    agua: n(f.agua),
-    umbralComida: n(f.umbral),
-  };
-};
 
 export default function Ajustes() {
   useTitulo('Ajustes');
@@ -52,14 +24,14 @@ export default function Ajustes() {
   return (
     <div className="pila pantalla">
       <header className="cabecera">
-        <h1>Tu cuenta y tus objetivos</h1>
+        <h1>Tu cuenta y tus metas</h1>
       </header>
       {/* La clave remonta los formularios cuando llega el perfil guardado o cambia en otro dispositivo. */}
       {/* Hasta tener el perfil guardado no se muestran los formularios: guardar antes lo pisaría. */}
       {perfilCargado ? (
         <>
           <PerfilYRutina key={`${perfil.nombre}|${perfil.inicioRutina}`} perfil={perfil} alGuardar={guardarPerfil} />
-          {puede('comidas') && <ObjetivosForm key={JSON.stringify(perfil.objetivos)} perfil={perfil} alGuardar={guardarPerfil} />}
+          {puede('comidas') && <MetasForm key={`${JSON.stringify(perfil.objetivos)}|${perfil.objetivosPropios}`} perfil={perfil} alGuardar={guardarPerfil} />}
         </>
       ) : (
         <Cargando enLinea />
@@ -100,7 +72,8 @@ export default function Ajustes() {
         </p>
         {puede('comidas') && (
           <p className="tenue">
-            Cálculo de comidas con IA: {servicios.ia.disponible ? 'activado' : 'no configurado (falta la dirección del servicio en la configuración del sitio)'}.
+            Cálculo de comidas con IA: {servicios.ia.disponible ? 'activado' : 'no configurado (falta la dirección del servicio en la configuración del sitio)'}
+            .
           </p>
         )}
         <button type="button" className="boton peligro" onClick={() => void servicios.auth.salir()}>
@@ -220,7 +193,7 @@ function PerfilYRutina({ perfil, alGuardar }: { perfil: Perfil; alGuardar: (p: P
         </div>
       </div>
       <p className="ayuda" id={`${id}-inicio-ayuda`}>
-        {fechaOk ? `La semana 1 del plan empieza el ${fechaLarga(inicio)}.` : 'Elegí el lunes en que empezás.'}
+        {fechaOk ? `La semana 1 de tu rutina empieza el ${fechaLarga(inicio)}.` : 'Elegí el lunes en que empezás.'}
       </p>
       {errores.length > 0 && (
         <p className="solo-lector" role="alert">
@@ -230,79 +203,6 @@ function PerfilYRutina({ perfil, alGuardar }: { perfil: Perfil; alGuardar: (p: P
       <button type="submit" className="boton primario">
         Guardar
       </button>
-    </form>
-  );
-}
-
-
-const CAMPOS: { titulo: string; campos: [keyof FormObjetivos, string][]; error: string[] }[] = [
-  { titulo: 'Proteína (g por día)', campos: [['pObj', 'Objetivo'], ['pMin', 'Mínimo'], ['pMax', 'Máximo']], error: ['proteina.obj', 'proteina.rango'] },
-  { titulo: 'Calorías (kcal por día)', campos: [['kMin', 'Mínimo'], ['kMax', 'Máximo']], error: ['kcal'] },
-  { titulo: 'Hidratos (g por día)', campos: [['cMin', 'Mínimo'], ['cMax', 'Máximo']], error: ['hidratos'] },
-  { titulo: 'Grasas (g por día)', campos: [['gMin', 'Mínimo'], ['gMax', 'Máximo']], error: ['grasas'] },
-  { titulo: 'Otros', campos: [['agua', 'Agua (ml)'], ['umbral', 'Proteína por comida (g)']], error: ['agua', 'umbralComida'] },
-];
-
-function ObjetivosForm({ perfil, alGuardar }: { perfil: Perfil; alGuardar: (p: Perfil) => void }) {
-  const id = useId();
-  const { avisar } = useAvisos();
-  const [f, setF] = useState(() => aForm(perfil.objetivos));
-  const [errores, setErrores] = useState<ErrorValidacion[]>([]);
-
-  const enviar = (e: FormEvent) => {
-    e.preventDefault();
-    const o = deForm(f);
-    const err = validarObjetivos(o);
-    setErrores(err);
-    if (err.length) return;
-    alGuardar({ ...perfil, objetivos: o });
-    avisar('Objetivos guardados');
-  };
-
-  return (
-    <form className="tarjeta" onSubmit={enviar} aria-labelledby={`${id}-t`} noValidate>
-      <h2 id={`${id}-t`} className="titulo-seccion con-icono">
-        <Icono nombre="disco" tam={20} />
-        Objetivos diarios
-      </h2>
-      <p className="tenue">Los del plan son para recomposición en mantenimiento. Ajustalos en las revisiones, cada 2 semanas.</p>
-      {CAMPOS.map((g) => {
-        const errs = errores.filter((x) => g.error.includes(x.campo));
-        return (
-          <fieldset key={g.titulo} className={estilos.grupo}>
-            <legend className={estilos.leyenda}>{g.titulo}</legend>
-            <div className="grilla-campos">
-              {g.campos.map(([k, texto]) => (
-                <div className="campo" key={k}>
-                  <label htmlFor={`${id}-${k}`}>{texto}</label>
-                  <input
-                    id={`${id}-${k}`}
-                    className="entrada"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={f[k]}
-                    onChange={(e) => setF((x) => ({ ...x, [k]: e.target.value }))}
-                    aria-invalid={errs.length > 0}
-                  />
-                </div>
-              ))}
-            </div>
-            {errs.map((x) => (
-              <p key={x.campo} className="error" role="alert">
-                {x.mensaje}
-              </p>
-            ))}
-          </fieldset>
-        );
-      })}
-      <div className={estilos.acciones}>
-        <button type="button" className="boton" onClick={() => setF(aForm(OBJETIVOS_INICIALES))}>
-          Volver a los del plan
-        </button>
-        <button type="submit" className="boton primario">
-          Guardar objetivos
-        </button>
-      </div>
     </form>
   );
 }
@@ -377,14 +277,20 @@ function Datos() {
       </button>
       <div className="campo">
         <label htmlFor={`${id}-archivo`}>Importar una copia</label>
-        <input id={`${id}-archivo`} type="file" accept="application/json,.json" className={estilos.archivo} onChange={(e) => void leerArchivo(e.target.files?.[0])} />
+        <input
+          id={`${id}-archivo`}
+          type="file"
+          accept="application/json,.json"
+          className={estilos.archivo}
+          onChange={(e) => void leerArchivo(e.target.files?.[0])}
+        />
       </div>
       {pendiente && (
         <div className={estilos.confirmar} role="group" aria-label="Confirmar importación">
           <p>
-            El archivo tiene <b>{pendiente.dias.length}</b> días, <b>{pendiente.sesiones.length}</b> entrenamientos, <b>{Object.keys(pendiente.notas).length}</b> notas de
-            ejercicios y <b>{pendiente.alimentos.length}</b> alimentos propios{pendiente.perfil ? ', además del perfil' : ''}. Lo que tenga la misma fecha o nombre se
-            reemplaza; lo demás no se toca.
+            El archivo tiene <b>{pendiente.dias.length}</b> días, <b>{pendiente.sesiones.length}</b> entrenamientos,{' '}
+            <b>{Object.keys(pendiente.notas).length}</b> notas de ejercicios y <b>{pendiente.alimentos.length}</b> alimentos propios
+            {pendiente.perfil ? ', además del perfil' : ''}. Lo que tenga la misma fecha o nombre se reemplaza; lo demás no se toca.
           </p>
           <div className={estilos.acciones}>
             <button type="button" className="boton" onClick={() => setPendiente(null)}>

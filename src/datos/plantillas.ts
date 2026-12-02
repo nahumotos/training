@@ -73,14 +73,14 @@ function dias(lista: DatosDia[]): DiaRutina[] {
   }));
 }
 
-/** La rutina del plan Fase 1 de Nahu: se asigna a las cuentas anteriores al registro abierto. */
+/** La rutina personal de Nahu (Fase 1): se asigna a las cuentas anteriores al registro abierto y no aparece para elegir. */
 export const RUTINA_PERSONAL: Rutina = {
   id: 'fase1',
   nombre: 'Torso / Pierna · 4 días',
   frecuencia: 4,
   objetivos: ['musculo'],
   nivel: 'intermedio',
-  descripcion: 'Plan Fase 1: recomposición en mantenimiento.',
+  descripcion: 'Torso y pierna en días alternos, con caminata todos los días.',
   comodin: [6],
   descanso: 'Caminata de 30–40 min.',
   despues: 'Después, 20–30 min de caminata.',

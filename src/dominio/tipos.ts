@@ -182,6 +182,11 @@ export interface Perfil {
    * Sin el campo (perfiles anteriores al registro abierto): la de cada tipo de cuenta.
    */
   rutina?: string | null;
+  /**
+   * false: cuenta nueva que todavía no puso sus metas (Comidas se las pide antes de empezar).
+   * Sin el campo (perfiles anteriores): ya tiene sus objetivos.
+   */
+  objetivosPropios?: boolean;
 }
 
 /** Qué busca la persona con la rutina. */

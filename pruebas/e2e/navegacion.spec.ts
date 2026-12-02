@@ -8,7 +8,7 @@ const RUTAS = [
   { ruta: '/comidas', titulo: /Lunes 16 de noviembre/ },
   { ruta: '/progreso', titulo: /Cómo vas/ },
   { ruta: '/plan', titulo: /.+/ },
-  { ruta: '/ajustes', titulo: /Tu cuenta y tus objetivos/ },
+  { ruta: '/ajustes', titulo: /Tu cuenta y tus metas/ },
 ];
 
 test.describe('cada pantalla', () => {
