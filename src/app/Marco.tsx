@@ -1,19 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Icono, type NombreIcono } from '../componentes/Icono';
+import { Icono } from '../componentes/Icono';
 import { NOMBRE_APP } from '../config';
-import type { Seccion } from '../dominio/tipos';
 import { useDatos } from '../estado/Proveedor';
 import { elegirTema, useTema } from '../estado/tema';
 import estilos from './Marco.module.css';
-
-const SECCIONES: { a: string; texto: string; icono: NombreIcono; seccion: Seccion; fin?: boolean }[] = [
-  { a: '/', texto: 'Hoy', icono: 'hoy', seccion: 'rutina', fin: true },
-  { a: '/rutina', texto: 'Rutina', icono: 'rutina', seccion: 'rutina' },
-  { a: '/comidas', texto: 'Comidas', icono: 'comidas', seccion: 'comidas' },
-  { a: '/progreso', texto: 'Progreso', icono: 'progreso', seccion: 'progreso' },
-  { a: '/plan', texto: 'Plan', icono: 'plan', seccion: 'plan' },
-];
+import { Pestanas } from './Pestanas';
 
 function EstadoConexion() {
   const { sync } = useDatos();
@@ -54,14 +46,9 @@ function BotonTema() {
 
 export function Marco({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const { acceso, puede } = useDatos();
+  const { acceso } = useDatos();
   const principal = useRef<HTMLElement>(null);
   const primerRender = useRef(true);
-  // Pestaña activa, para la pastilla que se desliza detrás (en Ajustes o Administración no hay).
-  // Al tocar una pestaña la pastilla sale enseguida, sin esperar a que cargue la pantalla nueva.
-  const [tocada, setTocada] = useState<{ i: number; desde: string } | null>(null);
-  const activa =
-    tocada?.desde === pathname ? tocada.i : SECCIONES.findIndex((s) => (s.fin ? pathname === s.a : pathname === s.a || pathname.startsWith(`${s.a}/`)));
 
   // Al cambiar de pantalla: arriba de todo y el foco en el contenido (para lectores de pantalla).
   useEffect(() => {
@@ -98,37 +85,7 @@ export function Marco({ children }: { children: ReactNode }) {
           </NavLink>
         </div>
       </header>
-      <nav className={estilos.nav} aria-label="Principal">
-        <span className={estilos.pastilla} aria-hidden="true" data-oculta={activa < 0 || undefined} style={{ '--i': Math.max(activa, 0) } as CSSProperties} />
-        {SECCIONES.map((s, i) => {
-          const bloqueada = !puede(s.seccion);
-          return (
-            <NavLink
-              key={s.a}
-              to={s.a}
-              end={s.fin}
-              className={estilos.enlace}
-              data-bloqueada={bloqueada || undefined}
-              // Se ve elegida desde el toque (aria-current sigue a la pantalla que se muestra).
-              data-activa={activa === i || undefined}
-              onClick={() => setTocada({ i, desde: pathname })}
-            >
-              <span className={estilos.iconoNav}>
-                <Icono nombre={s.icono} />
-                {bloqueada && (
-                  <span className={estilos.candado} aria-hidden="true">
-                    <Icono nombre="candado" tam={12} />
-                  </span>
-                )}
-              </span>
-              <span>
-                {s.texto}
-                {bloqueada && <span className="solo-lector"> (no habilitado)</span>}
-              </span>
-            </NavLink>
-          );
-        })}
-      </nav>
+      <Pestanas />
       <main id="contenido" ref={principal} tabIndex={-1} className={estilos.principal}>
         {children}
       </main>

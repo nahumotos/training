@@ -257,7 +257,7 @@ Si la CSP bloquea al Worker porque usás un dominio propio en vez de `workers.de
 
 ```bash
 npm run check                 # ESLint + TypeScript + 46 pruebas de lógica (Vitest)
-npm run test:e2e              # 87 pruebas de punta a punta (Playwright, Chromium; 1 es de teclado y solo corre en escritorio)
+npm run test:e2e              # 89 pruebas de punta a punta (Playwright, Chromium; 1 de teclado solo corre en escritorio y 1 de deslizar el dedo, solo en el celular)
 cd ia-worker && npm run check # tipos + 27 pruebas del Worker + empaquetado de prueba de Wrangler
 ```
 

@@ -100,9 +100,17 @@ Ajustes se mantienen en una columna de lectura.
 
 - Detrás de la pestaña elegida hay una pastilla (rosa suave) que se desliza de una pestaña a otra con
   un resorte corto (`--resorte`, 0,56 s, rebote del 1 %). En la barra lateral baja de fila en fila.
-- El color y la pastilla responden al toque, sin esperar a que cargue la pantalla nueva; el ícono da un
-  saltito al llegar (0,32 s). Con «reducir movimiento», la pastilla cambia de lugar sin deslizarse y el
-  ícono no salta.
+  Mientras viaja se estira hacia donde va (más, cuanto más lejos: hasta 1,54 × de largo).
+- Responde al apoyar el dedo, no al soltarlo: la pastilla sale enseguida hacia esa pestaña y se agranda
+  (1,1 ×) mientras el dedo sigue apoyado; al soltar vuelve a su tamaño con el resorte. El ícono también
+  se agranda bajo el dedo, como con una lupa, y da un salto al recibir la pastilla (0,48 s).
+- Como en el iPhone, se puede deslizar el dedo por la barra: la pastilla lo sigue y, al soltar, abre esa
+  pestaña. Si el dedo se aleja más de 48 px de la barra, se cancela y no cambia nada.
+- Con «reducir movimiento», la pastilla aparece en su lugar con un fundido (0,2 s), sin deslizarse ni
+  agrandarse, y el ícono no salta.
+- La pastilla elegida no cambia de color al apretarla ni con el mouse encima: el texto rosa tiene que
+  mantener el contraste (4,5:1) contra ella.
+- Código: `src/app/Pestanas.tsx` (toques, arrastre y estiramiento) y `src/app/Marco.module.css`.
 
 ## Ordenar ejercicios
 

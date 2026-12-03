@@ -66,6 +66,44 @@ test('la navegación principal lleva a cada sección y marca la actual', async (
   }
 });
 
+test('en el celular, deslizar el dedo por la barra abre la pestaña donde se suelta', async ({ page, context, isMobile }) => {
+  test.skip(!isMobile, 'Gesto con el dedo: solo en el celular');
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Principal' });
+  const centro = async (nombre: string) => {
+    const c = (await nav.getByRole('link', { name: nombre, exact: true }).boundingBox())!;
+    return { x: c.x + c.width / 2, y: c.y + c.height / 2 };
+  };
+  const cdp = await context.newCDPSession(page);
+  const toque = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const deslizar = async (desde: string, hasta: string, alFinal: (x: number, y: number) => Promise<void>) => {
+    const a = await centro(desde);
+    const b = await centro(hasta);
+    await toque('touchStart', a.x, a.y);
+    for (let i = 1; i <= 10; i++) {
+      await toque('touchMove', a.x + ((b.x - a.x) * i) / 10, a.y);
+      await page.waitForTimeout(20);
+    }
+    await alFinal(b.x, b.y);
+  };
+
+  // De Hoy a Progreso sin levantar el dedo: al soltar, abre Progreso.
+  await deslizar('Hoy', 'Progreso', (x, y) => toque('touchEnd', x, y));
+  await expect(page).toHaveURL('/progreso');
+  await expect(nav.getByRole('link', { name: 'Progreso' })).toHaveAttribute('aria-current', 'page');
+
+  // Si el dedo se aleja de la barra antes de soltar, no cambia de pestaña.
+  await deslizar('Progreso', 'Rutina', async (x, y) => {
+    for (let i = 1; i <= 4; i++) await toque('touchMove', x, y - 50 * i);
+    await toque('touchEnd', x, y - 200);
+  });
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL('/progreso');
+  await expect(nav.getByRole('link', { name: 'Progreso' })).toHaveAttribute('data-activa', 'true');
+  await expect(nav.getByRole('link', { name: 'Rutina' })).not.toHaveAttribute('data-activa');
+});
+
 test('el enlace "Saltar al contenido" lleva el foco al contenido', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Prueba de teclado: solo en escritorio');
   await page.goto('/');

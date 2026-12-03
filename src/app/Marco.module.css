@@ -138,6 +138,12 @@
   box-shadow: inset 0 0.5px 0 var(--vidrio-borde);
   backdrop-filter: saturate(1.8) blur(20px);
   -webkit-backdrop-filter: saturate(1.8) blur(20px);
+  /* El dedo se desliza por la barra para elegir pestaña: sin desplazar la página, sin seleccionar
+     texto y sin el menú del iPhone al mantener apretado un enlace. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .enlace {
@@ -161,37 +167,43 @@
 .enlace svg {
   width: 26px;
   height: 26px;
-  transition: transform 0.15s ease;
+  transition: scale 160ms var(--curva);
 }
 
-/* Al tocar una pestaña, el ícono se hunde un instante. */
-.enlace:active svg {
-  transform: scale(0.86);
+/* Con el dedo apoyado, el ícono se agranda un poco bajo la pastilla, como una lupa. */
+.enlace[data-apretada] svg {
+  scale: 1.1;
 }
 
 .enlace[data-activa] {
   color: var(--acento-texto);
 }
 
-/* La pestaña elegida: el ícono toma color y da un saltito al llegar. */
+/* La pestaña elegida: el ícono toma color y da un salto al recibir la pastilla. */
 .enlace[data-activa] .iconoNav > svg {
   color: var(--rosa);
-  animation: saltoIcono 320ms var(--curva);
+  animation: saltoIcono 480ms var(--curva);
 }
 
 @keyframes saltoIcono {
   0% {
-    transform: scale(0.88);
+    transform: scale(0.8);
   }
-  55% {
-    transform: scale(1.08);
+  40% {
+    transform: scale(1.16);
+  }
+  70% {
+    transform: scale(0.97);
   }
   100% {
     transform: scale(1);
   }
 }
 
-/* Pastilla detrás de la pestaña elegida: se desliza de una a otra, con un resorte suave. */
+/* Pastilla detrás de la pestaña elegida. Tres capas, cada una con su movimiento:
+   - .pastilla viaja de pestaña en pestaña con un resorte;
+   - .lente se agranda mientras el dedo está apoyado y vuelve con rebote al soltar;
+   - .gota es el color; se estira mientras viaja (lo anima Pestanas.tsx). */
 .pastilla {
   position: absolute;
   z-index: 0;
@@ -199,31 +211,52 @@
   left: max(4px, env(safe-area-inset-left, 0px));
   width: calc((100% - max(4px, env(safe-area-inset-left, 0px)) - max(4px, env(safe-area-inset-right, 0px))) / 5);
   height: calc(var(--alto-nav) - 4px);
-  transform: translateX(calc(var(--i, 0) * 100%));
+  translate: calc(var(--i, 0) * 100%) 0;
   transition:
-    transform 300ms var(--curva),
+    translate 300ms var(--curva),
     opacity var(--normal) ease;
   pointer-events: none;
 }
 
-.pastilla::before {
-  content: '';
+.lente {
   position: absolute;
   inset: 3px 7px 5px;
-  border-radius: 16px;
-  background: var(--acento-suave);
+  transition: scale 300ms var(--curva);
 }
 
-.pastilla[data-oculta] {
-  opacity: 0;
+.gota {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: var(--acento-suave);
 }
 
 @supports (transition-timing-function: linear(0, 1)) {
   .pastilla {
     transition:
-      transform var(--resorte-duracion) var(--resorte),
+      translate var(--resorte-duracion) var(--resorte),
       opacity var(--normal) ease;
   }
+
+  .lente {
+    transition: scale var(--resorte-duracion) var(--resorte);
+  }
+}
+
+/* Con el dedo apoyado, más grande (el color no cambia, para que el texto se siga leyendo bien).
+   Crece rápido; al soltar vuelve con el resorte. */
+.lente[data-apretada] {
+  scale: 1.1;
+  transition: scale 160ms var(--curva);
+}
+
+/* Si estaba oculta (en Ajustes, por ejemplo), aparece en su lugar sin viajar desde otra pestaña. */
+.pastilla[data-aparece] {
+  transition: opacity var(--normal) ease;
+}
+
+.pastilla[data-oculta] {
+  opacity: 0;
 }
 
 .iconoNav {
@@ -363,7 +396,8 @@
     color: var(--tenue);
   }
 
-  .enlace:hover {
+  /* La elegida no se oscurece con el mouse encima: el texto rosa sobre la pastilla perdería contraste. */
+  .enlace:hover:not([data-activa]) {
     background: var(--tinte);
   }
 
@@ -378,11 +412,18 @@
     left: 14px;
     width: calc(100% - 28px);
     height: 44px;
-    transform: translateY(calc(var(--i, 0) * 46px));
+    translate: 0 calc(var(--i, 0) * 46px);
   }
 
-  .pastilla::before {
+  .lente {
     inset: 0;
+  }
+
+  .lente[data-apretada] {
+    scale: 1.03;
+  }
+
+  .gota {
     border-radius: 10px;
   }
 
@@ -395,10 +436,22 @@
   }
 }
 
-/* Con «reducir movimiento»: la pastilla cambia de lugar sin deslizarse y el ícono no salta. */
+/* Con «reducir movimiento»: la pastilla aparece en su lugar con un fundido (Pestanas.tsx), sin
+   deslizarse ni agrandarse, y el ícono no salta. Los colores cambian igual. */
 @media (prefers-reduced-motion: reduce) {
-  .pastilla {
+  .pastilla,
+  .pastilla[data-aparece] {
     transition: opacity var(--normal) ease;
+  }
+
+  .lente,
+  .lente[data-apretada] {
+    scale: none;
+    transition: none;
+  }
+
+  .enlace[data-apretada] svg {
+    scale: none;
   }
 
   .enlace[data-activa] .iconoNav > svg {
