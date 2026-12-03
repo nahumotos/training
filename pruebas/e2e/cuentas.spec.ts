@@ -253,4 +253,24 @@ test('la rutina de hipertrofia de 3 días del gimnasio se puede elegir', async (
   await expect(page.getByText('Bicho muerto')).toBeVisible();
   await expect(page.getByRole('article', { name: /Press declinado con mancuernas/ })).toContainText('Reps x brazo');
   await accesible(page);
+
+  // Pierna: el puente de glúteo se anota con peso (opcional, porque también se hace sin peso).
+  await page.goto('/rutina/h3-pi');
+  const puente = page.getByRole('article', { name: /Puente de glúteo/ });
+  await expect(puente.getByRole('columnheader', { name: 'kg extra' })).toBeVisible();
+  await puente.getByRole('textbox', { name: 'Peso de la serie 1, en kg extra (opcional)' }).fill('20');
+  await puente.getByRole('textbox', { name: /^Repeticiones de la serie 1/ }).fill('12');
+  await puente.getByRole('button', { name: 'Marcar la serie 1 como hecha' }).click();
+  await expect(puente.getByRole('button', { name: /^Serie 1 hecha/ })).toBeVisible();
+  // Sin peso también se puede marcar.
+  await puente.getByRole('textbox', { name: 'Peso de la serie 2, en kg extra (opcional)' }).fill('');
+  await puente.getByRole('textbox', { name: /^Repeticiones de la serie 2/ }).fill('15');
+  await puente.getByRole('button', { name: 'Marcar la serie 2 como hecha' }).click();
+  await expect(puente.getByRole('button', { name: /^Serie 2 hecha/ })).toBeVisible();
+  await expect(puente.getByRole('alert')).toHaveCount(0);
+  // El peso queda como peso de trabajo, y en la nota se puede cambiar.
+  await expect(puente).toContainText('20 kg extra');
+  await puente.getByRole('button', { name: 'Editar' }).click();
+  await expect(puente.getByLabel('Peso de trabajo (kg extra)')).toBeVisible();
+  await accesible(page);
 });

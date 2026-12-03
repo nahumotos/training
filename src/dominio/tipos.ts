@@ -68,9 +68,11 @@ export interface AlimentoPropio extends Alimento {
  * - lado: discos por lado en una máquina (no se conoce el peso del carro).
  * - cu: peso de cada mancuerna.
  * - kg: peso total o de la placa.
- * - corporal: sin peso agregado.
+ * - lastre: peso corporal y, si se quiere, peso agregado (un disco, una barra, un cinturón). El
+ *   peso es opcional: vacío es sin peso agregado.
+ * - corporal: sin peso agregado (plancha, abdominales, flexiones).
  */
-export type UnidadPeso = 'lado-barra' | 'lado' | 'cu' | 'kg' | 'corporal';
+export type UnidadPeso = 'lado-barra' | 'lado' | 'cu' | 'kg' | 'lastre' | 'corporal';
 
 export interface Ejercicio {
   id: string;

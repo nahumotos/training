@@ -285,6 +285,9 @@ describe('progreso', () => {
     ];
     expect(mejoresSeries('press-banca', s)).toEqual([{ fecha: '2026-11-09', peso: 7.5, reps: 9 }]);
     expect(textoSerie({ unidad: 'lado-barra' }, { peso: 7.5, reps: 9 })).toBe('7,5 kg por lado × 9 (total 35 kg)');
+    // Peso corporal con peso agregado opcional.
+    expect(textoSerie({ unidad: 'lastre' }, { peso: 20, reps: 12 })).toBe('20 kg extra × 12');
+    expect(textoSerie({ unidad: 'lastre' }, { peso: null, reps: 15 })).toBe('15 reps');
   });
 
   it('arma el resumen semanal', () => {
@@ -358,6 +361,19 @@ describe('rutinas armadas', () => {
       }
     }
     expect(Object.keys(RUTINAS)).toHaveLength(todas.length);
+  });
+
+  it('se puede anotar peso en todo ejercicio que se haga con peso', () => {
+    // Sin columna de peso quedan solo los que no se cargan con peso. Los de peso corporal que sí se
+    // pueden cargar (puente de glúteo, dominadas…) usan «lastre»: peso opcional.
+    const SIN_PESO = new Set(['plancha', 'crunch', 'elev-rodillas', 'flexiones', 'escaladores']);
+    for (const r of todas)
+      for (const d of r.dias)
+        for (const e of d.ex) {
+          if (e.unidad === 'corporal') expect(SIN_PESO.has(e.id), `${d.id}: ${e.n} sin columna de peso`).toBe(true);
+          expect(e.unidad, `${d.id}: ${e.id}`).toBe((r.id === 'fase1' ? e : EJERCICIOS[e.id])!.unidad);
+        }
+    for (const id of ['puente-gluteo', 'hiperextensiones', 'dominadas', 'fondos']) expect(EJERCICIOS[id]?.unidad, id).toBe('lastre');
   });
 
   it('las fotos de ejercicios y de la entrada en calor existen, y no queda texto del seguimiento personal', () => {

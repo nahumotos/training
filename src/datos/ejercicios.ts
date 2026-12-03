@@ -31,13 +31,13 @@ const NUEVOS: Record<string, BaseEjercicio> = {
     alt: 'Press de hombro con mancuernas o en máquina.',
   },
   dominadas: {
-    img: 'dominadas', n: 'Dominadas', m: 'Dorsal, bíceps', unidad: 'corporal', basico: true,
-    t: 'Colgado con los brazos estirados, subí hasta que el mentón pase la barra llevando los codos hacia abajo. Bajá controlado. Si todavía no salen, usá una banda elástica o la máquina asistida.',
+    img: 'dominadas', n: 'Dominadas', m: 'Dorsal, bíceps', unidad: 'lastre', basico: true,
+    t: 'Colgado con los brazos estirados, subí hasta que el mentón pase la barra llevando los codos hacia abajo. Bajá controlado. Si todavía no salen, usá una banda elástica o la máquina asistida. Cuando te salgan más de 12 seguidas, podés sumar peso con un cinturón.',
     alt: 'Jalón al pecho.',
   },
   fondos: {
-    img: 'fondos', n: 'Fondos en paralelas', m: 'Pecho, tríceps', unidad: 'corporal',
-    t: 'Torso un poco inclinado hacia adelante. Bajá hasta que los hombros queden a la altura de los codos y subí sin trabar los codos de golpe.',
+    img: 'fondos', n: 'Fondos en paralelas', m: 'Pecho, tríceps', unidad: 'lastre',
+    t: 'Torso un poco inclinado hacia adelante. Bajá hasta que los hombros queden a la altura de los codos y subí sin trabar los codos de golpe. Cuando te salgan más de 12 seguidos, podés sumar peso con un cinturón.',
     alt: 'Fondos asistidos en máquina.',
   },
   flexiones: {
@@ -56,8 +56,8 @@ const NUEVOS: Record<string, BaseEjercicio> = {
     alt: 'Con el pie de atrás sobre un banco (sentadilla búlgara), cuando la domines.',
   },
   'puente-gluteo': {
-    img: 'puente-gluteo', n: 'Puente de glúteo', m: 'Glúteo', unidad: 'corporal',
-    t: 'Boca arriba, con las rodillas dobladas y los pies apoyados. Subí la cadera apretando los glúteos hasta formar una línea de las rodillas a los hombros y aguantá un segundo arriba.',
+    img: 'puente-gluteo', n: 'Puente de glúteo', m: 'Glúteo', unidad: 'lastre',
+    t: 'Boca arriba, con las rodillas dobladas y los pies apoyados. Subí la cadera apretando los glúteos hasta formar una línea de las rodillas a los hombros y aguantá un segundo arriba. Para sumar peso, apoyá un disco o una barra sobre la cadera.',
     alt: 'Hip thrust con barra, para sumar peso.',
   },
   'patada-gluteo': {
@@ -121,8 +121,8 @@ const NUEVOS: Record<string, BaseEjercicio> = {
     alt: 'Extensión de tríceps en polea.',
   },
   hiperextensiones: {
-    img: 'hiperextensiones', n: 'Hiperextensiones', m: 'Espalda baja, glúteo', unidad: 'corporal',
-    t: 'Cadera apoyada en el borde del aparato. Bajá con la espalda recta y subí hasta quedar en línea, sin pasarte hacia atrás.',
+    img: 'hiperextensiones', n: 'Hiperextensiones', m: 'Espalda baja, glúteo', unidad: 'lastre',
+    t: 'Cadera apoyada en el borde del aparato. Bajá con la espalda recta y subí hasta quedar en línea, sin pasarte hacia atrás. Para sumar peso, abrazá un disco contra el pecho.',
     alt: 'Puente de glúteo.',
   },
   'gemelos-parado': {

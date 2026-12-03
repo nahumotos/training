@@ -81,7 +81,8 @@ export function TarjetaEjercicio({
     const reps = b.reps.trim() === '' ? previas : leerNumero(b.reps);
     if (reps === null || !Number.isInteger(reps) || reps < 1 || reps > 100) return 'Anotá las repeticiones (un número entero).';
     let peso: number | null = null;
-    if (conPeso) {
+    // Con peso corporal y peso agregado opcional, vacío es sin peso agregado.
+    if (conPeso && !(ex.unidad === 'lastre' && !b.peso.trim())) {
       peso = leerNumero(b.peso);
       if (peso === null || peso < 0 || peso > 500) return 'Anotá el peso con números (por ejemplo, 7,5).';
     }
@@ -260,7 +261,8 @@ export function TarjetaEjercicio({
                         className={`entrada ${estilos.celda}`}
                         inputMode="decimal"
                         autoComplete="off"
-                        aria-label={`Peso de la serie ${i + 1}, en ${unidad}`}
+                        aria-label={`Peso de la serie ${i + 1}, en ${unidad}${ex.unidad === 'lastre' ? ' (opcional)' : ''}`}
+                        placeholder={ex.unidad === 'lastre' ? 'Opcional' : undefined}
                         value={b.peso}
                         onChange={(e) => cambiar(i, 'peso', e.target.value)}
                         onBlur={() => corregir(i)}

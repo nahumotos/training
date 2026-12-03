@@ -178,6 +178,8 @@ export function etiquetaUnidad(u: UnidadPeso): string {
       return 'kg c/u';
     case 'kg':
       return 'kg';
+    case 'lastre':
+      return 'kg extra';
     case 'corporal':
       return '';
   }
@@ -200,6 +202,8 @@ export function incrementoSugerido(u: UnidadPeso): string {
       return '1–2 kg por mancuerna';
     case 'kg':
       return 'una placa';
+    case 'lastre':
+      return 'más repeticiones o un disco';
     case 'corporal':
       return 'más repeticiones o una pausa arriba';
   }
